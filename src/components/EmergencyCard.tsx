@@ -338,15 +338,10 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
     const frame = requestAnimationFrame(resize);
     window.addEventListener('resize', resize);
     
-    let t1: NodeJS.Timeout | undefined;
-    let t2: NodeJS.Timeout | undefined;
     let th: NodeJS.Timeout | undefined;
     let th2: NodeJS.Timeout | undefined;
 
-    if (window.innerWidth >= 640) {
-      t1 = setTimeout(() => setIsFlipped(true),  1200);
-      t2 = setTimeout(() => setIsFlipped(false), 2800);
-    } else {
+    if (window.innerWidth < 640) {
       th  = setTimeout(() => setIsHovered(true),  3500);
       th2 = setTimeout(() => setIsHovered(false), 8500);
     }
@@ -355,8 +350,6 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
       cancelAnimationFrame(mount);
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
-      if (t1) clearTimeout(t1);
-      if (t2) clearTimeout(t2);
       if (th) clearTimeout(th);
       if (th2) clearTimeout(th2);
     };
@@ -411,7 +404,16 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
       <div
         className={`relative w-[480px] h-[304px] cursor-pointer perspective-1000 rounded-[2rem] ${isMobile ? 'origin-center' : 'origin-top'}`}
         style={wrapperStyle()}
-        onClick={() => setIsFlipped(!isFlipped)}
+        role="button"
+        tabIndex={0}
+        aria-label={currentFlipped ? "Show front of emergency card" : "Show back of emergency card"}
+        onClick={() => setIsFlipped(value => !value)}
+        onKeyDown={event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setIsFlipped(value => !value);
+          }
+        }}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -421,7 +423,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           transition={{ duration: 0.6, type: "spring", stiffness: 260, damping: 20 }}
         >
           {/* FRONT */}
-          <div className="absolute inset-0 backface-hidden">
+          <div aria-hidden={currentFlipped} className="absolute inset-0 backface-hidden">
             <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
               <CardGlows />
               <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
@@ -429,7 +431,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           </div>
 
           {/* BACK */}
-          <div className="absolute inset-0 rotate-y-180 backface-hidden">
+          <div aria-hidden={!currentFlipped} className="absolute inset-0 rotate-y-180 backface-hidden">
             <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
               <CardGlows />
               <BackContent data={data} />

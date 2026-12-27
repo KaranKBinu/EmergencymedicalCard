@@ -15,17 +15,21 @@ const EditRecordModal = dynamic(
 );
 
 export default function DashboardClient({ initialData }: { initialData: import("@/lib/profile").DashboardData }) {
+  const editTrigger = useRef<HTMLButtonElement>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
-  const isProfileIncomplete = !initialData.fullName || 
-                            !initialData.bloodGroup || 
-                            !initialData.emergencyName || 
-                            !initialData.emergencyPhone || 
-                            !initialData.dob || 
-                            !initialData.gender;
+  const missingFields = [
+    ["Name", initialData.fullName],
+    ["Blood group", initialData.bloodGroup],
+    ["Emergency contact name", initialData.emergencyName],
+    ["Emergency contact phone", initialData.emergencyPhone],
+    ["Date of birth", initialData.dob],
+    ["Gender", initialData.gender],
+  ].filter(([, value]) => !value).map(([label]) => label);
+  const isProfileIncomplete = missingFields.length > 0;
 
   const isMobile = useMediaQuery("(pointer: coarse)") ?? true;
 
@@ -128,7 +132,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
       pdf.setTextColor(100, 100, 100);
-      const subtitle = `Digital Safety Profile for ${initialData.fullName}`;
+      const subtitle = `Digital Public emergency profile for ${initialData.fullName}`;
       const subtitleWidth = pdf.getTextWidth(subtitle);
       pdf.text(subtitle, (pageWidth - subtitleWidth) / 2, 42);
 
@@ -183,10 +187,14 @@ export default function DashboardClient({ initialData }: { initialData: import("
     }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     const url = `${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`;
-    navigator.clipboard.writeText(url);
-    toast.success("Public URL copied to clipboard!");
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Emergency profile link copied");
+    } catch {
+      toast.error("Could not copy the link. Open the public profile to copy its address.");
+    }
   };
 
   return (
@@ -203,7 +211,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
           </div>
           <div className="flex items-center gap-3">
             <button 
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
               className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-sm rounded-xl transition-all text-[11px] font-black uppercase tracking-widest text-white/80 hover:text-white shadow-sm"
               aria-label="Edit card"
             >
@@ -226,8 +234,8 @@ export default function DashboardClient({ initialData }: { initialData: import("
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-12">
           <div className="lg:col-span-2 space-y-6 sm:space-y-8">
             <div className="space-y-1 sm:space-y-2">
-              <h1 className="text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-tight text-white">Your Digital Identity</h1>
-              <p className="text-white/50 text-sm font-medium">Welcome back, {initialData.fullName.split(' ')[0]}. Your card is ready.</p>
+              <h1 className="text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-tight text-white">Your emergency card</h1>
+              <p className="text-white/50 text-sm font-medium">{isProfileIncomplete ? 'Complete your profile to share or download your card.' : 'Preview, download or share your emergency card.'}</p>
               
               {isProfileIncomplete && (
                 <motion.div 
@@ -239,7 +247,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-sky-300 uppercase tracking-wider">Profile Incomplete</p>
                     <p className="text-[11px] text-sky-400/80 font-medium leading-relaxed">
-                      Please complete your medical details (DOB, Gender, and Emergency Name) to enable sharing and high-resolution downloads.
+                      Missing details include {missingFields.join(", ")}.
                     </p>
                   </div>
                 </motion.div>
@@ -276,7 +284,9 @@ export default function DashboardClient({ initialData }: { initialData: import("
               <div className="flex flex-col gap-4 w-full max-w-md mt-10">
                 <div className="relative w-full" ref={dropdownRef}>
                   <button 
-                    onClick={() => !isProfileIncomplete && setIsDownloadOpen(!isDownloadOpen)}
+                    aria-expanded={isDownloadOpen}
+                  onKeyDown={event => { if (event.key === "Escape") setIsDownloadOpen(false); }}
+                  onClick={() => !isProfileIncomplete && setIsDownloadOpen(!isDownloadOpen)}
                     disabled={isProfileIncomplete}
                     className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-all shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-sky-600 hover:scale-[1.02]'}`}
                   >
@@ -333,7 +343,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
                 {/* Edit Button */}
                 <button 
-                  onClick={() => setIsEditModalOpen(true)}
+                  onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
                   className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-[1.5rem] shadow-sm transition-all cursor-pointer font-bold text-sm hover:scale-[1.01]"
                 >
                   <Edit3 className="w-5 h-5 text-sky-400" />
@@ -350,8 +360,8 @@ export default function DashboardClient({ initialData }: { initialData: import("
                       <Share2 className="w-5 h-5" />
                     </div>
                     <div className="flex flex-col text-left">
-                      <span className={`text-sm font-bold text-white transition-colors ${!isProfileIncomplete && 'group-hover:text-sky-300'}`}>Share Your Public Profile</span>
-                      <span className="text-[10px] text-white/50 font-medium">Copy a scannable link for first responders</span>
+                      <span className={`text-sm font-bold text-white transition-colors ${!isProfileIncomplete && 'group-hover:text-sky-300'}`}>Copy emergency profile link</span>
+                      <span className="text-[10px] text-white/50 font-medium">Anyone with this link can view the emergency profile.</span>
                     </div>
                   </div>
                   {!isProfileIncomplete && <div className="absolute top-0 right-0 w-32 h-full bg-gradient-to-l from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />}
@@ -432,7 +442,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
               </div>
 
               <button 
-                onClick={() => setIsEditModalOpen(true)}
+                onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
                 className="w-full mt-8 py-4 bg-white/5 hover:bg-white/8 rounded-2xl text-white/60 text-sm font-bold transition-all border border-white/8 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
               >
                 <Edit3 className="w-4 h-4" /> Edit Medical Record
@@ -446,7 +456,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                 <div className="w-10 h-10 rounded-2xl bg-sky-100 flex items-center justify-center">
                   <Shield className="w-5 h-5 text-primary" />
                 </div>
-                <h4 className="font-bold text-sm tracking-tight text-sky-300">Safety Profile</h4>
+                <h4 className="font-bold text-sm tracking-tight text-sky-300">Public emergency profile</h4>
               </div>
 
               <p className="text-[11px] text-sky-300/70 font-medium leading-relaxed mb-6 italic opacity-90">
@@ -455,20 +465,14 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
               <div className="space-y-3">
                 <button 
-                  onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`, '_blank')}
+                  onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`, '_blank', 'noopener,noreferrer')}
                   disabled={isProfileIncomplete}
                   className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-all flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-sky-600 cursor-pointer'}`}
                 >
-                  See Your Public Data <ExternalLink className="w-4 h-4" />
+                  Preview public profile <ExternalLink className="w-4 h-4" />
                 </button>
                 
-                <button 
-                  onClick={() => !isProfileIncomplete && handleShare()}
-                  disabled={isProfileIncomplete}
-                  className={`w-full py-3 bg-white/5 text-white/50 text-[10px] font-bold rounded-xl border border-white/8 transition-all flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-40 grayscale cursor-not-allowed' : 'hover:text-white/80 hover:bg-white/8 cursor-pointer'}`}
-                >
-                  <Share2 className="w-3.5 h-3.5" /> Copy Profile URL
-                </button>
+
               </div>
             </div>
           </div>
@@ -477,7 +481,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
       {isEditModalOpen && (
         <EditRecordModal 
           isOpen={isEditModalOpen} 
-          onClose={() => setIsEditModalOpen(false)} 
+          onClose={() => { setIsEditModalOpen(false); editTrigger.current?.focus(); }}
           initialData={initialData} 
         />
       )}

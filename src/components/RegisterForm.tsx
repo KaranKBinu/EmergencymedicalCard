@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   User, Mail, Lock, Phone, Droplets,
   ChevronRight, ChevronLeft, CheckCircle2,
@@ -608,7 +609,7 @@ export default function RegisterForm() {
                     ) : formData.photoUrl ? (
                       <div className="flex flex-col items-center gap-3">
                         <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-primary/50 shadow-lg group-hover/uploader:scale-105 transition-transform duration-300">
-                          <img src={formData.photoUrl} alt="Preview" className="w-full h-full object-cover" loading="lazy" />
+                          <Image unoptimized width={160} height={160} src={formData.photoUrl} alt="Preview" className="w-full h-full object-cover" loading="lazy" />
                         </div>
                         <button
                           type="button"
@@ -806,7 +807,7 @@ export default function RegisterForm() {
                       >
                         {selectedCountry ? (
                           <span className="flex items-center gap-1.5 font-medium truncate">
-                            <img
+                            <Image unoptimized width={16} height={12}
                               src={selectedCountry.flagUrl}
                               alt=""
                               className="w-4 h-3 object-cover rounded-sm shadow-sm shrink-0"
@@ -865,7 +866,7 @@ export default function RegisterForm() {
                                       : "text-slate-300 hover:bg-white/5"
                                       }`}
                                   >
-                                    <img
+                                    <Image unoptimized width={16} height={12}
                                       src={c.flagUrl}
                                       alt=""
                                       className="w-4 h-3 object-cover rounded-sm shadow-sm"

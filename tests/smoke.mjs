@@ -86,4 +86,42 @@ for (const value of ["Oh (Bombay)", "Sample allergy", "Sample medication", "Samp
 await patch({ history: [], bloodGroup: "AB-" });
 const cleared = await (await visit(publicPage, 200)).text();
 assert.ok(cleared.includes("AB-") && !cleared.includes("Sample history"));
+
+
+await visit("/api/attachments", 415, {
+  method: "POST", headers: { "Content-Type": "text/html" }, body: "<p>example</p>",
+});
+const pdf = "%PDF-1.4\n%%EOF";
+const document = await (await visit("/api/attachments", 201, {
+  method: "POST", headers: { "Content-Type": "application/pdf" }, body: pdf,
+})).json();
+assert.match(document.url, /^\/api\/attachments\/[0-9a-f-]+\.pdf$/);
+const owned = await visit(document.url, 200);
+assert.equal(owned.headers.get("cache-control"), "private, no-store");
+assert.equal(await owned.text(), pdf);
+await patch({ history: [{
+  title: "History with a document", date: "2020-01-01",
+  files: [{ name: "Sample private document", url: document.url }],
+}] });
+const publicHistory = await (await visit(publicPage, 200)).text();
+assert.ok(publicHistory.includes("History with a document"));
+assert.ok(!publicHistory.includes(document.url) && !publicHistory.includes("Sample private document"));
+cookies.clear();
+await visit(document.url, 401);
+
+const other = { ...profile, email: "other-" + crypto.randomUUID() + "@example.test" };
+assert.match(await register(other), /"success":true/);
+const otherCsrf = (await (await visit("/api/auth/csrf", 200)).json()).csrfToken;
+await visit("/api/auth/callback/credentials", 200, {
+  method: "POST", headers: { "X-Auth-Return-Redirect": "1" },
+  body: new URLSearchParams({ email: other.email, password: other.password, csrfToken: otherCsrf }),
+});
+await visit(document.url, 404);
+const form = new FormData();
+form.set("file", new File([pdf], "note.pdf", { type: "application/pdf" }));
+const attachment = await (await visit(path + "/upload", 200, { method: "POST", body: form })).json();
+assert.ok(attachment.url.startsWith("data:application/pdf;base64,"));
+await save({ ...note, attachments: [attachment] });
+assert.equal((await load()).attachments.length, 0);
+assert.equal((await load(password)).attachments[0].url, attachment.url);
 console.log(checks + " HTTP checks passed");

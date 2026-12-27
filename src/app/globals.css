@@ -127,3 +127,8 @@
   position: relative;
   z-index: 1;
 }
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}

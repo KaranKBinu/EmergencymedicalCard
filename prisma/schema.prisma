@@ -58,6 +58,7 @@ model User {
   
   // --- RELATIONSHIPS ---
   history           MedicalHistory[]
+  attachments       MedicalAttachment[]
   
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
@@ -74,4 +75,14 @@ model MedicalHistory {
   files       Json     @default("[]") // [{ name: string, url: string }]
   
   createdAt   DateTime @default(now())
+}
+
+model MedicalAttachment {
+  id          String @id
+  ownerEmail  String
+  owner       User   @relation(fields: [ownerEmail], references: [email], onDelete: Cascade, onUpdate: Cascade)
+  contentType String
+  content     Bytes
+
+  @@index([ownerEmail])
 }

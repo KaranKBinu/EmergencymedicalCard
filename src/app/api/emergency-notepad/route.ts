@@ -113,6 +113,9 @@ export async function POST(req: Request) {
   const { password, currentPassword, ...fields } = parsed.data;
   if (fields.isLocked && !password) return response({ error: "Password required" }, 400);
   const { noteId, isLocked } = fields;
+  if (Buffer.byteLength(JSON.stringify(fields), "utf8") > 3 * 1024 * 1024) {
+    return response({ error: "Note is too large. Remove an attachment and try again." }, 413);
+  }
   try {
     const { note, etag } = await read(noteId);
     if (note && !await unlock(note, currentPassword ?? password ?? "")) {

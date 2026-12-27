@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+import { motion, MotionConfig } from "framer-motion";
 import Link from "next/link";
 import {
   Phone, AlertCircle, Info, Activity, User, MapPin, Calendar,
-  FileText, Download, Image as ImageIcon, Pill, X,
+  Pill,
   Shield, Clock, ArrowRight
 } from "lucide-react";
 
@@ -22,7 +22,7 @@ interface PublicMedicalRecord {
   address?: string;
   dob?: string;
   gender?: string;
-  history: import("@/lib/profile").DashboardData["history"];
+  history: Omit<import("@/lib/profile").DashboardData["history"][number], "files">[];
 }
 
 const containerVariants = {
@@ -48,9 +48,9 @@ const glassDark = {
 } as React.CSSProperties;
 
 export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { data: PublicMedicalRecord, isLoggedIn?: boolean }) {
-  const [activePreview, setActivePreview] = useState<{ name: string, url: string } | null>(null);
 
   return (
+    <MotionConfig reducedMotion="user">
     <motion.div
       initial="hidden"
       animate="show"
@@ -61,7 +61,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
           DESKTOP LAYOUT: two-column grid
           MOBILE: single stacked column
       ───────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-8 lg:py-12">
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
 
           {/* ══════════════════════════════════════
@@ -78,11 +78,11 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
             >
               {/* Avatar */}
               <div
-                className="w-28 h-28 lg:w-36 lg:h-36 rounded-[2rem] border border-white/10 overflow-hidden shadow-2xl shadow-black/40 flex items-center justify-center"
+                className="w-16 h-16 sm:w-24 sm:h-24 lg:w-36 lg:h-36 rounded-[2rem] border border-white/10 overflow-hidden shadow-2xl shadow-black/40 flex items-center justify-center"
                 style={glassDark}
               >
                 {data.photoUrl ? (
-                  <img src={data.photoUrl} alt={data.fullName} className="w-full h-full object-cover" loading="lazy" />
+                  <Image width={144} height={144} unoptimized src={data.photoUrl} alt={data.fullName} className="w-full h-full object-cover" loading="lazy" />
                 ) : (
                   <User className="w-12 h-12 lg:w-16 lg:h-16 text-white/15" />
                 )}
@@ -120,8 +120,8 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
               style={{ background: "rgba(239,68,68,0.10)", backdropFilter: "blur(20px)" }}
             >
               <div className="text-left min-w-0 pr-3">
-                <span className="text-[9px] uppercase font-black text-white/35 tracking-widest block mb-1">Emergency Contact</span>
-                <p className="text-sm lg:text-base font-black text-white leading-tight group-hover:text-red-300 transition-colors truncate">{data.emergencyName}</p>
+                <span className="text-xs uppercase font-semibold text-red-100 tracking-wide block mb-1">Emergency Contact</span>
+                <p className="text-base font-bold text-white leading-tight group-hover:text-red-300 transition-colors break-words">{data.emergencyName}</p>
                 <p className="text-xs text-red-300/65 font-bold mt-0.5 tracking-wider">{data.emergencyPhone}</p>
               </div>
               <div className="w-11 h-11 shrink-0 rounded-2xl bg-red-500/15 border border-red-400/20 flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg shadow-red-500/20">
@@ -294,56 +294,6 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                         </p>
                       )}
 
-                      {item.files && item.files.length > 0 && (
-                        <div className="grid grid-cols-1 gap-2 mt-3">
-                          {item.files.map((file: { name: string, url: string }, fIdx: number) => {
-                            const url = file.url;
-                            const isImage = url.startsWith('data:image/') || url.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-                            const isPdf = url.match(/\.pdf$/i) || url.startsWith('data:application/pdf');
-                            return (
-                              <div
-                                key={fIdx}
-                                onClick={() => setActivePreview({ name: file.name, url })}
-                                className="flex flex-col p-3 rounded-xl border border-white/7 hover:border-white/14 hover:scale-[1.005] transition-all group/file cursor-pointer"
-                                style={glassDark}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    {isImage ? <ImageIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" /> : <FileText className="w-3.5 h-3.5 text-rose-400 shrink-0" />}
-                                    <span className="text-xs font-bold text-white/50 group-hover/file:text-white/80 transition-colors truncate">{file.name}</span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 shrink-0">
-                                    <span className="text-[9px] font-black uppercase text-white/25 group-hover/file:text-sky-400 transition-colors">Preview</span>
-                                    <a
-                                      href={url}
-                                      download={file.name}
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="p-1 hover:bg-white/8 rounded-md text-white/25 hover:text-white/60 transition-all"
-                                    >
-                                      <Download className="w-3 h-3" />
-                                    </a>
-                                  </div>
-                                </div>
-                                {isImage && (
-                                  <div className="mt-2 rounded-lg overflow-hidden border border-white/7">
-                                    <img src={url} alt={file.name} className="w-full h-auto max-h-36 object-cover" loading="lazy" />
-                                  </div>
-                                )}
-                                {isPdf && (
-                                  <div className="mt-2 rounded-lg overflow-hidden border border-white/7 h-36 relative flex items-center justify-center">
-                                    <iframe src={`${url}#toolbar=0&navpanes=0&scrollbar=0`} className="w-full h-full rounded-lg border-0 pointer-events-none select-none" style={{ minHeight: '130px' }} loading="lazy" />
-                                    <div className="absolute bottom-2 left-2">
-                                      <span className="text-[8px] font-black uppercase tracking-wider bg-rose-500/80 text-white px-1.5 py-0.5 rounded flex items-center gap-1 border border-rose-400/20">
-                                        <FileText className="w-2 h-2" /> PDF
-                                      </span>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
                     </motion.div>
                   ))}
                 </div>
@@ -361,7 +311,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
           initial={{ opacity: 0, x: 100, y: 0 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           transition={{ type: "spring", delay: 0.8, stiffness: 220, damping: 22 }}
-          className="fixed bottom-6 right-6 z-50 max-w-[280px] sm:max-w-xs w-[calc(100vw-3rem)]"
+          className="mx-auto mb-8 w-[calc(100%-2rem)] max-w-sm"
         >
           <Link
             href="/register"
@@ -380,72 +330,9 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
         </motion.div>
       )}
 
-      {/* ── File Preview Modal ── */}
-      <AnimatePresence>
-        {activePreview && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 lg:p-10">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setActivePreview(null)}
-              className="fixed inset-0 bg-black/75 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              className="relative w-full max-w-4xl border border-white/10 rounded-[1.75rem] shadow-2xl overflow-hidden flex flex-col z-10 max-h-[90vh]"
-              style={{ background: 'rgba(10,22,40,0.95)', backdropFilter: 'blur(32px)' }}
-            >
-              <div className="flex items-center justify-between p-4 sm:p-5 border-b border-white/7">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 shrink-0 rounded-xl border border-sky-500/20 flex items-center justify-center" style={{ background: 'rgba(14,165,233,0.1)' }}>
-                    <FileText className="w-4 h-4 text-sky-400" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[9px] uppercase font-bold tracking-widest text-white/30">File Preview</p>
-                    <h3 className="text-sm font-black text-white truncate max-w-[200px] sm:max-w-md lg:max-w-xl">{activePreview.name}</h3>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={activePreview.url}
-                    download={activePreview.name}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-white/60 hover:text-white rounded-xl text-xs font-bold transition-all border border-white/10 hover:border-white/20"
-                    style={glassDark}
-                  >
-                    <Download className="w-3.5 h-3.5" /> Download
-                  </a>
-                  <button
-                    onClick={() => setActivePreview(null)}
-                    className="p-2 hover:bg-white/8 rounded-xl transition-all cursor-pointer text-white/40 hover:text-white border border-transparent hover:border-white/10"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex-1 p-4 sm:p-6 flex items-center justify-center overflow-y-auto" style={{ background: 'rgba(0,0,0,0.25)', maxHeight: '75vh' }}>
-                {(() => {
-                  const url = activePreview.url;
-                  const isImage = url.startsWith('data:image/') || url.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-                  const isPdf = url.match(/\.pdf$/i) || url.startsWith('data:application/pdf');
-                  if (isImage) return <img src={url} alt={activePreview.name} className="max-w-full max-h-[65vh] object-contain rounded-xl shadow-2xl" loading="lazy" />;
-                  if (isPdf) return <iframe src={url} className="w-full h-[65vh] rounded-xl bg-white border-0" title={activePreview.name} loading="lazy" />;
-                  return (
-                    <div className="text-center py-16 text-white/30">
-                      <FileText className="w-16 h-16 mx-auto mb-4 text-white/15" />
-                      <p className="font-bold">No preview available.</p>
-                      <p className="text-xs mt-1 text-white/20">Download the file to view it.</p>
-                    </div>
-                  );
-                })()}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+
     </motion.div>
+    </MotionConfig>
   );
 }
 

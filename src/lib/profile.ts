@@ -18,7 +18,12 @@ const bloodGroup = z.string().transform((value, ctx) => {
   return z.NEVER;
 });
 
-const attachment = z.object({ name: z.string(), url: z.string().url().refine(url => url.startsWith("https://")) });
+const privateAttachmentPath = /^\/api\/attachments\/[0-9a-f-]{36}\.(jpg|png|webp|gif|pdf)$/;
+const legacyAttachmentUrl = z.url().refine(url => url.startsWith("https://"));
+const attachment = z.object({
+  name: z.string(),
+  url: z.union([z.string().regex(privateAttachmentPath), legacyAttachmentUrl]),
+});
 const historyEntry = z.object({
   title: z.string(), date: z.string(),
   description: z.string().nullish().transform(value => value ?? ""),

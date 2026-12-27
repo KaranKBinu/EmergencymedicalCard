@@ -1,6 +1,7 @@
-import { put, del } from "@vercel/blob";
+import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import sharp from "sharp";
+import { readUpload } from "@/lib/attachment-files";
 
 export async function POST(req: Request) {
   try {
@@ -11,18 +12,17 @@ export async function POST(req: Request) {
       return new NextResponse("Filename is required", { status: 400 });
     }
 
-    const session = await auth();
-    const isImage = /\.(jpe?g|png|webp|gif)$/i.test(filename);
-    
-    if (!session?.user?.id && !isImage) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
+    const bytes = await readUpload(req.body, 3 * 1024 * 1024);
+    if (!bytes) return new NextResponse("Choose a photo smaller than 3 MB.", { status: 413 });
 
-    // addRandomSuffix: true ensures unique URLs so different users uploading
-    // files with the same name never collide in blob storage.
-    const blob = await put(filename, req.body!, {
-      access: "public",
-      addRandomSuffix: true,
+    // Publish a re-encoded photo with a random filename and no source metadata.
+    const photo = await sharp(bytes, { limitInputPixels: 20_000_000 })
+      .rotate().resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true })
+      .jpeg().toBuffer().catch(() => null);
+    if (!photo) return new NextResponse("Choose a valid image.", { status: 415 });
+
+    const blob = await put(`photos/${crypto.randomUUID()}.jpg`, photo, {
+      access: "public", contentType: "image/jpeg",
     });
 
     return NextResponse.json(blob);
@@ -31,27 +31,3 @@ export async function POST(req: Request) {
     return new NextResponse("Internal Error", { status: 500 });
   }
 }
-
-export async function DELETE(req: Request) {
-  try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-
-    const { searchParams } = new URL(req.url);
-    const url = searchParams.get("url");
-
-    if (!url) {
-      return new NextResponse("URL is required", { status: 400 });
-    }
-
-    await del(url);
-    return new NextResponse("Deleted", { status: 200 });
-  } catch (error) {
-    console.error("[UPLOAD_DELETE]", error);
-    return new NextResponse("Internal Error", { status: 500 });
-  }
-}
-
-

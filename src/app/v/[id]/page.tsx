@@ -43,7 +43,7 @@ export default async function PublicViewPage({ params }: { params: Promise<{ id:
     medications: user.medicalNotes || undefined, // Map medicalNotes to medications for the component
     address: user.address || undefined,
     dob: user.dob || undefined,
-    history: readHistory(user.history),
+    history: readHistory(user.history).map(({ title, date, description }) => ({ title, date, description })),
   };
 
   return <PublicEmergencyProfile data={medicalData} isLoggedIn={isLoggedIn} />;

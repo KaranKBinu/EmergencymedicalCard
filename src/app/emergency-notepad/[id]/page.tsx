@@ -291,7 +291,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
 
       setAttachments(newAttachments);
       triggerAutoSync(content, newAttachments);
-      toast.success("Attachment uploaded!", { id: toastId });
+      toast.dismiss(toastId);
     } catch (error) {
       console.error("File upload failed:", error);
       toast.error("File upload failed", { id: toastId });
@@ -671,7 +671,8 @@ function NoteEditor({ noteId }: { noteId: string }) {
                             <div className="truncate">
                               <a
                                 href={att.url}
-                                target="_blank"
+                                download={att.url.startsWith("data:") ? att.name : undefined}
+                                target={att.url.startsWith("data:") ? undefined : "_blank"}
                                 rel="noopener noreferrer"
                                 className="text-xs font-medium text-slate-200 hover:text-blue-400 truncate block transition-colors flex items-center gap-1"
                                 title={att.name}
