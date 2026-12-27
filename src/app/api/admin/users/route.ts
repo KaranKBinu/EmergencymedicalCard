@@ -10,7 +10,7 @@ export async function GET() {
     }
 
     const users = await prisma.user.findMany({
-      include: { medicalRecord: true },
+      select: { id: true, email: true, role: true, createdAt: true, medicalRecord: { include: { history: true } } },
     });
 
     return NextResponse.json(users);

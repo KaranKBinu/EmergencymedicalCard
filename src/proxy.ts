@@ -18,7 +18,7 @@ export async function proxy(req: NextRequest) {
   if (cookie) {
     try {
       session = await decrypt(cookie);
-    } catch (e) {
+    } catch {
       // Invalid session
     }
   }

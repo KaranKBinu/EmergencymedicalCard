@@ -2,7 +2,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Use Node.js 22.12+ or 24. Set `DATABASE_URL` to a Neon PostgreSQL connection string and `JWT_SECRET` to a random secret (for example, generate one with `openssl rand -hex 32`). Keep both in an untracked `.env` file. All app instances must use the same secret.
+
+Run `npm ci`. For a new, empty development database, run `npx prisma db push` to create the schema. Public registration creates ordinary users. Assign administrator roles only through trusted database administration.
+
+Run the development server with the following command.
 
 ```bash
 npm run dev
@@ -34,3 +38,8 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+## Verification
+
+Run `npm run lint`, `npx tsc --noEmit` and `npm run build`. With the app running against a disposable development database, run `node tests/smoke.mjs`. Set `PORT` if the app uses a port other than 3000. The smoke test creates a synthetic user and medical record and leaves them in that database.

@@ -31,7 +31,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
     const result = medicalRecordSchema.safeParse(body);
 
     if (!result.success) {
@@ -41,51 +41,20 @@ export async function PUT(req: Request) {
       );
     }
 
-    const { name, dob, bloodGroup, height, weight, medicalConditions, medicineAllergies, commonAllergies, emergencyContact, address, medicalNotes, optionalFields, history } = result.data;
-
-    // Update the record
+    const { history } = result.data;
     const updatedRecord = await prisma.medicalRecord.update({
       where: { userId: session.user.id },
       data: {
-        name,
-        dob,
-        bloodGroup,
-        height,
-        weight,
-        medicalConditions,
-        medicineAllergies,
-        commonAllergies,
-        emergencyContact,
-        address,
-        medicalNotes,
-        optionalFields,
+        ...result.data,
+        history: history && {
+          deleteMany: {},
+          create: history,
+        },
       },
-    });
-
-    // Handle history updates (simple way: delete all and recreate)
-    if (history && Array.isArray(history)) {
-      await prisma.medicalHistory.deleteMany({
-        where: { recordId: updatedRecord.id },
-      });
-
-      if (history.length > 0) {
-        await prisma.medicalHistory.createMany({
-          data: history.map((h: any) => ({
-            recordId: updatedRecord.id,
-            date: h.date,
-            description: h.description,
-            notes: h.notes || '',
-          })),
-        });
-      }
-    }
-
-    const finalRecord = await prisma.medicalRecord.findUnique({
-      where: { id: updatedRecord.id },
       include: { history: true },
     });
 
-    return NextResponse.json(finalRecord);
+    return NextResponse.json(updatedRecord);
   } catch (error) {
     console.error('Error updating record:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

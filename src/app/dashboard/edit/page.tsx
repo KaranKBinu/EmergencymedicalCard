@@ -12,8 +12,6 @@ import {
   Stack,
   IconButton,
   CircularProgress,
-  Chip,
-  InputAdornment,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
@@ -61,8 +59,8 @@ export default function EditProfilePage() {
         if (res.ok) {
           const data = await res.json();
           if (data) {
-            let h = data.height || '';
-            let w = data.weight || '';
+            const h = data.height || '';
+            const w = data.weight || '';
             
             if (h.includes('ft')) setHeightUnit('ft');
             if (w.includes('lbs')) setWeightUnit('lbs');
@@ -83,7 +81,7 @@ export default function EditProfilePage() {
             });
             
             if (data.history && data.history.length > 0) {
-              setHistory(data.history.map((h: any) => ({ 
+              setHistory(data.history.map((h: typeof history[number]) => ({
                 date: h.date, 
                 description: h.description,
                 notes: h.notes || ''
@@ -125,7 +123,7 @@ export default function EditProfilePage() {
       ...formData,
       height: formData.height ? `${formData.height} ${heightUnit}` : '',
       weight: formData.weight ? `${formData.weight} ${weightUnit}` : '',
-      history
+      history: history.filter(item => item.date || item.description || item.notes)
     };
 
     try {

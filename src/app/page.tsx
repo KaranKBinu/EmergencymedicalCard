@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Box,
   Typography,
@@ -24,16 +23,13 @@ import Navbar from '@/components/Navbar';
 
 export default function LandingPage() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
-  const [mounted, setMounted] = useState(false);
-  const router = useRouter();
 
   useEffect(() => {
-    setMounted(true);
     const checkSession = async () => {
       try {
         const res = await fetch('/api/auth/session');
         setIsLoggedIn(res.ok);
-      } catch (error) {
+      } catch {
         setIsLoggedIn(false);
       }
     };
@@ -66,7 +62,7 @@ export default function LandingPage() {
         </Typography>
 
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ mb: 10, justifyContent: 'center', minHeight: '64px' }}>
-          {!mounted || isLoggedIn === null ? (
+          {isLoggedIn === null ? (
             <CircularProgress color="primary" size={32} />
           ) : isLoggedIn ? (
             <>

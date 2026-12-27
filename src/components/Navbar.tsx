@@ -27,16 +27,14 @@ import {
 export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    setMounted(true);
     const checkSession = async () => {
       try {
         const res = await fetch('/api/auth/session');
         setIsLoggedIn(res.ok);
-      } catch (error) {
+      } catch {
         setIsLoggedIn(false);
       }
     };
@@ -71,7 +69,7 @@ export default function Navbar() {
           </Box>
 
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            {!mounted || isLoggedIn === null ? (
+            {isLoggedIn === null ? (
               <CircularProgress size={24} thickness={5} />
             ) : isLoggedIn ? (
               <>

@@ -8,7 +8,6 @@ import {
   Container,
   Paper,
   Stack,
-  Divider,
   CircularProgress,
   Chip,
   Grid,
@@ -22,11 +21,11 @@ import {
   History as HistoryIcon,
   WaterDrop as DropIcon,
 } from '@mui/icons-material';
-import { format } from 'date-fns';
+import { formatBirthDate } from '@/lib/dates';
 
 export default function PublicRecordPage() {
   const { id } = useParams();
-  const [record, setRecord] = useState<any>(null);
+  const [record, setRecord] = useState<import('@prisma/client').MedicalRecord & { history: import('@prisma/client').MedicalHistory[] } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -115,14 +114,14 @@ export default function PublicRecordPage() {
 
           <Grid container spacing={2} sx={{ mb: 6 }}>
             {[
-              { icon: <DateIcon />, label: 'DATE OF BIRTH', value: format(new Date(record.dob), 'PPPP') },
+              { icon: <DateIcon />, label: 'DATE OF BIRTH', value: formatBirthDate(record.dob, 'PPPP') },
               { icon: <HeightIcon />, label: 'HEIGHT', value: record.height || '---' },
               { icon: <WeightIcon />, label: 'WEIGHT', value: record.weight || '---' },
             ].map((stat, i) => (
               <Grid key={i} size={{ xs: 12, sm: 4 }}>
                 <Box sx={{ p: 3, bgcolor: 'rgba(255,255,255,0.03)', borderRadius: 4, border: '1px solid rgba(255,255,255,0.05)' }}>
                   <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: 'center' }}>
-                    {React.cloneElement(stat.icon as React.ReactElement<any>, { sx: { fontSize: 18, color: 'primary.main' } })}
+                    {React.cloneElement(stat.icon, { sx: { fontSize: 18, color: 'primary.main' } })}
                     <Typography variant="caption" sx={{ fontWeight: 900, letterSpacing: 1, color: 'text.secondary' }}>{stat.label}</Typography>
                   </Stack>
                   <Typography variant="h6" sx={{ fontWeight: 800 }}>{stat.value}</Typography>
@@ -213,7 +212,7 @@ export default function PublicRecordPage() {
               <Stack spacing={2}>
                 {record.history && record.history.length > 0 ? (
                   <Stack spacing={2}>
-                    {record.history.map((item: any, index: number) => (
+                    {record.history.map((item, index) => (
                       <Paper key={index} sx={{ p: 3, borderRadius: 3, bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderLeft: '4px solid', borderLeftColor: 'primary.main' }}>
                         <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 900, display: 'block', mb: 0.5 }}>
                           {item.date}

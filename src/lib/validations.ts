@@ -12,7 +12,7 @@ export const loginSchema = z.object({
 
 export const medicalRecordSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  dob: z.string().min(1, 'Date of birth is required'),
+  dob: z.iso.date('Enter a valid date of birth'),
   bloodGroup: z.string().min(1, 'Blood group is required'),
   height: z.string().optional().or(z.literal('')),
   weight: z.string().optional().or(z.literal('')),

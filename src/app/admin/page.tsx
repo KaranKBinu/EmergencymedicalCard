@@ -18,7 +18,6 @@ import {
   DialogContent,
   DialogTitle,
   CircularProgress,
-  Button,
   Stack,
   Avatar,
 } from '@mui/material';
@@ -31,26 +30,33 @@ import {
 } from '@mui/icons-material';
 import MedicalCard from '@/components/MedicalCard';
 
-export default function AdminPage() {
-  const [users, setUsers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+type AdminUser = {
+  id: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  medicalRecord: React.ComponentProps<typeof MedicalCard>['data'] | null;
+};
 
-  const fetchUsers = async () => {
-    try {
-      const res = await fetch('/api/admin/users');
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data);
-      }
-    } catch (err) {
-      console.error('Error fetching users:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+export default function AdminPage() {
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 
   useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const res = await fetch('/api/admin/users');
+        if (res.ok) {
+          const data = await res.json();
+          setUsers(data);
+        }
+      } catch (err) {
+        console.error('Error fetching users:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
     fetchUsers();
   }, []);
 
@@ -60,12 +66,12 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
       if (res.ok) {
-        setUsers(users.filter((u: any) => u.id !== id));
+        setUsers(users.filter((u) => u.id !== id));
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to delete user');
       }
-    } catch (err) {
+    } catch {
       alert('Error deleting user');
     }
   };
@@ -101,7 +107,7 @@ export default function AdminPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {users.map((user: any) => (
+            {users.map((user) => (
               <TableRow key={user.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                 <TableCell>
                   <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
@@ -176,7 +182,7 @@ export default function AdminPage() {
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
-          {selectedUser && (
+          {selectedUser?.medicalRecord && (
             <Box sx={{ transform: { xs: 'scale(0.8)', sm: 'scale(1)', md: 'scale(1.2)' }, my: 4 }}>
               <MedicalCard data={{
                 ...selectedUser.medicalRecord,

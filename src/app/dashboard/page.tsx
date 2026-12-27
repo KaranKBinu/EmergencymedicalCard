@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Button, Stack, CircularProgress, Alert } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert } from '@mui/material';
 import { Edit as EditIcon, Info as InfoIcon } from '@mui/icons-material';
 import MedicalCard from '@/components/MedicalCard';
 import { useRouter } from 'next/navigation';

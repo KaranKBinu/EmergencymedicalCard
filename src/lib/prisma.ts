@@ -1,24 +1,14 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaNeon } from '@prisma/adapter-neon';
-import { Pool, neonConfig } from '@neondatabase/serverless';
+import { neonConfig } from '@neondatabase/serverless';
 import { WebSocket } from 'ws';
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    return new PrismaClient();
-  }
-  
-  if (typeof window === 'undefined') {
-    neonConfig.webSocketConstructor = WebSocket;
-    neonConfig.pipelineTLS = false;
-    neonConfig.fetchConnectionCache = true;
-  }
-  
-  const pool = new Pool({ connectionString } as any);
-  const adapter = new PrismaNeon(pool);
+  neonConfig.webSocketConstructor = WebSocket;
+  const adapter = new PrismaNeon({ connectionString });
   return new PrismaClient({ adapter });
 }
 
