@@ -1,4 +1,5 @@
 "use client";
+import { useMediaQuery } from "./useMediaQuery";
 
 import { useState, useEffect, useRef } from "react";
 import EmergencyCard from "@/components/EmergencyCard";
@@ -13,10 +14,9 @@ const EditRecordModal = dynamic(
   { ssr: false }
 );
 
-export default function DashboardClient({ initialData }: { initialData: any }) {
+export default function DashboardClient({ initialData }: { initialData: import("@/lib/profile").DashboardData }) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
@@ -27,11 +27,7 @@ export default function DashboardClient({ initialData }: { initialData: any }) {
                             !initialData.dob || 
                             !initialData.gender;
 
-  const [isMobile, setIsMobile] = useState(true);
-
-  useEffect(() => {
-    setIsMobile(window.matchMedia('(pointer: coarse)').matches);
-  }, []);
+  const isMobile = useMediaQuery("(pointer: coarse)") ?? true;
 
   // 3D Tilt Hook Setup
   const x = useMotionValue(0);
@@ -92,7 +88,7 @@ export default function DashboardClient({ initialData }: { initialData: any }) {
       
       toast.success("PNGs downloaded!", { id: toastId });
       setIsDownloadOpen(false);
-    } catch (err) {
+    } catch {
       toast.error("Failed to generate PNGs.", { id: toastId });
     }
   };
@@ -188,7 +184,7 @@ export default function DashboardClient({ initialData }: { initialData: any }) {
   };
 
   const handleShare = () => {
-    const url = `${window.location.origin}/v/${initialData.publicId}`;
+    const url = `${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`;
     navigator.clipboard.writeText(url);
     toast.success("Public URL copied to clipboard!");
   };
@@ -459,7 +455,7 @@ export default function DashboardClient({ initialData }: { initialData: any }) {
 
               <div className="space-y-3">
                 <button 
-                  onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${initialData.publicId}`, '_blank')}
+                  onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`, '_blank')}
                   disabled={isProfileIncomplete}
                   className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-all flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-sky-600 cursor-pointer'}`}
                 >
@@ -501,15 +497,6 @@ function StatusCard({ icon, label, value }: { icon: React.ReactNode, label: stri
           <span className="text-sm font-black tracking-tight text-white">{value}</span>
         </div>
       </div>
-    </div>
-  );
-}
-
-function VitalsItem({ label, value, color = "text-slate-800" }: { label: string, value: string, color?: string }) {
-  return (
-    <div className="flex justify-between items-center group">
-      <span className="text-xs text-slate-400 uppercase tracking-widest font-bold">{label}</span>
-      <span className={`text-sm font-black tracking-tight ${color}`}>{value}</span>
     </div>
   );
 }

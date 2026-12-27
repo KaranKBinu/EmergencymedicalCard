@@ -46,7 +46,10 @@ export default function EmergencyNotepadDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: rawId } = use(params);
-  const noteId = rawId || "default";
+  return <NoteEditor key={rawId} noteId={rawId} />;
+}
+
+function NoteEditor({ noteId }: { noteId: string }) {
   const router = useRouter();
 
   const [content, setContent] = useState<string>("");
@@ -78,55 +81,34 @@ export default function EmergencyNotepadDetailPage({
   const initialFetchDone = useRef<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Fetch note content from cloud storage for this noteId
-  const loadNoteData = useCallback(async (providedPassword = "") => {
-    try {
-      setIsLoading(true);
-      initialFetchDone.current = false;
-      const url = `/api/emergency-notepad?noteId=${encodeURIComponent(noteId)}${
-        providedPassword ? `&password=${encodeURIComponent(providedPassword)}` : ""
-      }`;
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        
-        setHasPassword(Boolean(data.hasPassword || data.isLocked));
-        setIsLocked(Boolean(data.isLocked));
-
-        if (data.isLocked && !providedPassword) {
-          // Locked and no password provided yet
-          setIsSessionUnlocked(false);
-          setContent("");
-          setAttachments([]);
-        } else {
-          // Unlocked successfully
-          setIsSessionUnlocked(true);
-          if (providedPassword) {
-            setStoredPassword(providedPassword);
-          }
-          if (typeof data.content === "string") {
-            setContent(data.content);
-          }
-          if (Array.isArray(data.attachments)) {
-            setAttachments(data.attachments);
-          }
-        }
-
-        if (data.updatedAt) {
-          setLastSynced(new Date(data.updatedAt).toLocaleTimeString());
-        }
-      }
-    } catch (err) {
-      console.error(`Failed to load cloud note for ${noteId}:`, err);
-    } finally {
-      setIsLoading(false);
-      initialFetchDone.current = true;
-    }
-  }, [noteId]);
-
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
-    loadNoteData();
-  }, [loadNoteData]);
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch(`/api/emergency-notepad?noteId=${encodeURIComponent(noteId)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error("Load failed");
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        setHasPassword(data.hasPassword);
+        setIsLocked(data.isLocked);
+        setIsSessionUnlocked(data.unlocked);
+        setContent(data.content);
+        setAttachments(data.attachments);
+        if (data.updatedAt) setLastSynced(new Date(data.updatedAt).toLocaleTimeString());
+        initialFetchDone.current = true;
+      } catch {
+        if (!controller.signal.aborted) setLoadFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+    load();
+    return () => {
+      controller.abort();
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+    };
+  }, [noteId]);
 
   // Save note, attachments & lock settings to cloud endpoint
   const performCloudSync = useCallback(
@@ -136,6 +118,8 @@ export default function EmergencyNotepadDetailPage({
       pwdToSync = storedPassword,
       lockState = isLocked
     ) => {
+      if (!initialFetchDone.current || !isSessionUnlocked) return false;
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
       setSyncStatus("syncing");
       try {
         const res = await fetch("/api/emergency-notepad", {
@@ -145,6 +129,7 @@ export default function EmergencyNotepadDetailPage({
             noteId,
             content: textToSync,
             attachments: currentAttachments,
+            currentPassword: storedPassword,
             password: pwdToSync,
             isLocked: Boolean(lockState && pwdToSync),
           }),
@@ -156,6 +141,7 @@ export default function EmergencyNotepadDetailPage({
           setHasPassword(Boolean(data.hasPassword));
           setIsLocked(Boolean(data.isLocked));
           setLastSynced(new Date(data.updatedAt || Date.now()).toLocaleTimeString());
+          return true;
         } else {
           setSyncStatus("error");
         }
@@ -163,8 +149,10 @@ export default function EmergencyNotepadDetailPage({
         console.error("Cloud auto-sync error:", err);
         setSyncStatus("error");
       }
+      toast.error("Note could not be saved. Please retry.");
+      return false;
     },
-    [noteId, storedPassword, isLocked]
+    [noteId, storedPassword, isLocked, isSessionUnlocked]
   );
 
   // Trigger auto-sync with debounce
@@ -198,23 +186,21 @@ export default function EmergencyNotepadDetailPage({
 
     try {
       const res = await fetch(
-        `/api/emergency-notepad?noteId=${encodeURIComponent(noteId)}&password=${encodeURIComponent(
-          unlockPasswordInput
-        )}`
+        `/api/emergency-notepad?noteId=${encodeURIComponent(noteId)}`,
+        { headers: { "X-Note-Password": encodeURIComponent(unlockPasswordInput) } }
       );
-      if (res.ok) {
-        const data = await res.json();
-        if (data.isLocked && !data.content && data.hasPassword) {
-          setUnlockError("Incorrect password. Please try again.");
-          toast.error("Incorrect password", { id: toastId });
-        } else {
-          setStoredPassword(unlockPasswordInput);
-          setIsSessionUnlocked(true);
-          setContent(data.content || "");
-          setAttachments(Array.isArray(data.attachments) ? data.attachments : []);
-          setUnlockPasswordInput("");
-          toast.success("Note Unlocked!", { id: toastId });
-        }
+      if (!res.ok) throw new Error("Verification failed");
+      const data = await res.json();
+      if (!data.unlocked) {
+        setUnlockError("Incorrect password. Please try again.");
+        toast.error("Incorrect password", { id: toastId });
+      } else {
+        setStoredPassword(unlockPasswordInput);
+        setIsSessionUnlocked(true);
+        setContent(data.content || "");
+        setAttachments(Array.isArray(data.attachments) ? data.attachments : []);
+        setUnlockPasswordInput("");
+        toast.success("Note Unlocked!", { id: toastId });
       }
     } catch {
       setUnlockError("Verification failed. Please check connection.");
@@ -223,7 +209,7 @@ export default function EmergencyNotepadDetailPage({
   };
 
   // Set / Change Password Modal Submission
-  const handleSavePassword = (e: React.FormEvent) => {
+  const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword) {
       toast.error("Password cannot be empty");
@@ -234,34 +220,39 @@ export default function EmergencyNotepadDetailPage({
       return;
     }
 
+    if (!await performCloudSync(content, attachments, newPassword, true)) return;
     setStoredPassword(newPassword);
     setIsLocked(true);
     setHasPassword(true);
     setIsSessionUnlocked(true);
     setShowLockModal(false);
 
-    performCloudSync(content, attachments, newPassword, true);
+
     toast.success("Password lock enabled!");
     setNewPassword("");
     setConfirmPassword("");
   };
 
   // Remove Password Lock
-  const handleRemoveLock = () => {
+  const handleRemoveLock = async () => {
     if (confirm("Are you sure you want to remove the password lock from this note?")) {
+      if (!await performCloudSync(content, attachments, "", false)) return;
       setStoredPassword("");
       setIsLocked(false);
       setHasPassword(false);
       setIsSessionUnlocked(true);
       setShowLockModal(false);
 
-      performCloudSync(content, attachments, "", false);
+
       toast.success("Password lock removed!");
     }
   };
 
   // Lock Note Immediately (End Session)
-  const handleLockNow = () => {
+  const handleLockNow = async () => {
+    if (syncStatus === "syncing" || isUploading) return toast.error("Wait for the save to finish.");
+    if (syncStatus !== "synced" && !await performCloudSync(content, attachments)) return;
+    setStoredPassword("");
     setIsSessionUnlocked(false);
     setContent("");
     setAttachments([]);
@@ -300,7 +291,7 @@ export default function EmergencyNotepadDetailPage({
 
       setAttachments(newAttachments);
       triggerAutoSync(content, newAttachments);
-      toast.success("Attachment uploaded & synced!", { id: toastId });
+      toast.success("Attachment uploaded!", { id: toastId });
     } catch (error) {
       console.error("File upload failed:", error);
       toast.error("File upload failed", { id: toastId });
@@ -321,10 +312,10 @@ export default function EmergencyNotepadDetailPage({
   };
 
   // Manual Sync
-  const handleManualSync = () => {
+  const handleManualSync = async () => {
     if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
-    performCloudSync(content, attachments);
-    toast.success(`Note "${noteId}" synced to Cloud!`);
+    if (!await performCloudSync(content, attachments)) return;
+    toast.success(`Note "${noteId}" saved!`);
   };
 
   // Create random note
@@ -339,6 +330,7 @@ export default function EmergencyNotepadDetailPage({
     e.preventDefault();
     if (!customNoteId.trim()) return;
     const cleanId = customNoteId.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!cleanId || cleanId.length > 64) return toast.error("Choose a note ID with 1–64 letters, numbers, underscores or hyphens.");
     router.push(`/emergency-notepad/${cleanId}`);
     setCustomNoteId("");
   };
@@ -358,11 +350,11 @@ export default function EmergencyNotepadDetailPage({
     setTimeout(() => setCopiedText(false), 2000);
   };
 
-  const handleClear = () => {
+  const handleClear = async () => {
     if (confirm(`Are you sure you want to clear note "${noteId}"?`)) {
+      if (!await performCloudSync("", [])) return;
       setContent("");
       setAttachments([]);
-      performCloudSync("", []);
       toast.success("Notepad cleared!");
     }
   };
@@ -400,6 +392,8 @@ export default function EmergencyNotepadDetailPage({
   const words = content.trim() ? content.trim().split(/\s+/).length : 0;
   const chars = content.length;
   const lines = content ? content.split("\n").length : 0;
+
+  if (loadFailed) return <p role="alert">Note unavailable. Reload to retry.</p>;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">

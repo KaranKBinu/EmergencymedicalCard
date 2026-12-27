@@ -1,0 +1,89 @@
+// Only run against a disposable local test database and temporary note storage.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const origin = "http://127.0.0.1:" + (process.env.PORT || "3000");
+const cookies = new Map();
+let checks = 0;
+async function visit(path, status, options = {}) {
+  const response = await fetch(origin + path, {
+    redirect: "manual", ...options,
+    headers: { origin, cookie: [...cookies.values()].join("; "), ...options.headers },
+  });
+  for (const value of response.headers.getSetCookie()) {
+    cookies.set(value.split("=")[0], value.split(";")[0]);
+  }
+  assert.equal(response.status, status, path + " returned " + response.status);
+  checks++;
+  return response;
+}
+const json = (method, data) => ({
+  method, body: JSON.stringify(data), headers: { "content-type": "application/json" },
+});
+
+const noteId = crypto.randomUUID();
+const path = "/api/emergency-notepad";
+const password = "Pass 🔒 " + crypto.randomUUID();
+const note = { noteId, isLocked: true, password, content: "", attachments: [] };
+const save = (data, status = 200) => visit(path, status, json("POST", data));
+const load = async (pwd = "") => (await visit(path + "?noteId=" + noteId, 200, {
+  headers: { "X-Note-Password": encodeURIComponent(pwd) },
+})).json();
+
+await save(note);
+assert.equal((await load("wrong")).unlocked, false);
+assert.equal((await load(password)).unlocked, true);
+await save({ ...note, password: "", isLocked: false }, 403);
+await save({ ...note, content: "example" });
+assert.equal((await load()).content, "");
+const unlocked = await load(password);
+assert.equal(unlocked.content, "example");
+assert.equal("password" in unlocked, false);
+await save({ ...note, isLocked: false, password: "", currentPassword: password });
+assert.equal((await load()).isLocked, false);
+
+await visit("/", 200);
+await visit("/dashboard", 307);
+await visit("/api/record", 401, json("PATCH", { fullName: "Sample" }));
+
+// Resolve the generated action ID from this production build.
+const manifest = JSON.parse(await readFile(".next/server/server-reference-manifest.json", "utf8"));
+const action = Object.keys(manifest.node).find(key => manifest.node[key].exportedName === "registerUser");
+assert.ok(action);
+const email = "test+" + crypto.randomUUID() + "@example.test";
+const profile = {
+  email, password: crypto.randomUUID(), fullName: "Sample Person", bloodGroup: "Unknown",
+  gender: "OTHER", emergencyName: "Sample Contact", emergencyPhone: "123456789",
+  dob: "2000-01-01", allergies: ["Sample allergy"], currentMedications: ["Sample medication"],
+};
+async function register(data) {
+  return (await visit("/register", 200, {
+    method: "POST", headers: { "Next-Action": action, "Content-Type": "text/plain;charset=UTF-8" },
+    body: JSON.stringify([data]),
+  })).text();
+}
+assert.match(await register({ ...profile, bloodGroup: "invalid" }), /Invalid|check the field/);
+assert.match(await register(profile), /"success":true/);
+assert.match(await register(profile), /already exists/);
+const publicPage = "/v/" + encodeURIComponent(email);
+assert.ok((await (await visit(publicPage, 200)).text()).includes("Unknown"));
+const { csrfToken } = await (await visit("/api/auth/csrf", 200)).json();
+await visit("/api/auth/callback/credentials", 200, {
+  method: "POST", headers: { "X-Auth-Return-Redirect": "1" },
+  body: new URLSearchParams({ email, password: profile.password, csrfToken }),
+});
+assert.equal((await (await visit("/api/auth/session", 200)).json()).user.email, email);
+await visit("/dashboard", 200);
+const patch = (data, status = 200) => visit("/api/record", status, json("PATCH", data));
+await patch({ bloodGroup: "invalid" }, 400);
+await patch({ history: [{ title: "Sample history", date: "2020-01-01" }], bloodGroup: "Oh (Bombay)" });
+await patch({ height: "175 cm" });
+await patch({ history: null }, 400);
+const view = await (await visit(publicPage, 200)).text();
+for (const value of ["Oh (Bombay)", "Sample allergy", "Sample medication", "Sample history"]) {
+  assert.ok(view.includes(value), value);
+}
+await patch({ history: [], bloodGroup: "AB-" });
+const cleared = await (await visit(publicPage, 200)).text();
+assert.ok(cleared.includes("AB-") && !cleared.includes("Sample history"));
+console.log(checks + " HTTP checks passed");

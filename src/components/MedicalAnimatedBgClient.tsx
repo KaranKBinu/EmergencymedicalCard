@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMediaQuery } from "./useMediaQuery";
 import dynamic from "next/dynamic";
 
 const MedicalAnimatedBg = dynamic(
@@ -15,15 +15,8 @@ export default function MedicalAnimatedBgClient({
   theme?: "blue" | "light";
   fixed?: boolean;
 }) {
-  const [isMobile, setIsMobile] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-    setIsMobile(window.matchMedia("(max-width: 768px)").matches);
-  }, []);
-
-  if (!isMounted) return null;
+  const isMobile = useMediaQuery("(max-width: 768px)");
+  if (isMobile === null) return null;
 
   if (isMobile) {
     // Static gradient background for mobile view (zero CPU/GPU overhead)

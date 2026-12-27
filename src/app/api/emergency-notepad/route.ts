@@ -1,188 +1,140 @@
 import { NextResponse } from "next/server";
-import { put, list } from "@vercel/blob";
-import fs from "fs/promises";
-import path from "path";
-import os from "os";
+import { put, head, BlobNotFoundError } from "@vercel/blob";
+import { createCipheriv, createDecipheriv, randomBytes, scrypt } from "node:crypto";
+import { promisify } from "node:util";
+import fs from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+import { z } from "zod";
 
-export interface NoteAttachment {
-  id: string;
-  name: string;
-  url: string;
-  size: number;
-  type: string;
-  uploadedAt: string;
-}
+const deriveKey = promisify(scrypt);
+const directory = path.join(os.tmpdir(), "emergency-notepad-store");
+const cloud = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
+const payload = z.object({
+  noteId: id,
+  content: z.string(),
+  attachments: z.array(z.object({
+    id: z.string(), name: z.string(), url: z.string(),
+    size: z.number(), type: z.string(), uploadedAt: z.string(),
+  })),
+});
+const request = payload.extend({
+  password: z.string().optional().nullable(),
+  currentPassword: z.string().optional(),
+  isLocked: z.boolean(),
+});
+const saved = payload.extend({ updatedAt: z.string(), password: z.string().nullish(), isLocked: z.boolean() });
+const envelope = z.object({
+  noteId: id, updatedAt: z.string(), salt: z.string(), iv: z.string(), tag: z.string(), ciphertext: z.string(),
+});
+type Stored = z.infer<typeof saved> | z.infer<typeof envelope>;
+const response = (body: unknown, status = 200) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
-export interface NoteData {
-  noteId: string;
-  content: string;
-  attachments: NoteAttachment[];
-  password?: string | null;
-  isLocked?: boolean;
-  updatedAt: string;
-}
-
-// Use os.tmpdir() for serverless / Vercel compatibility
-const LOCAL_STORAGE_DIR = path.join(os.tmpdir(), "emergency-notepad-store");
-
-function sanitizeNoteId(id?: string | null): string {
-  if (!id || typeof id !== "string") return "default";
-  return id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "default";
-}
-
-function getLocalFilePath(noteId: string): string {
-  return path.join(LOCAL_STORAGE_DIR, `note-${noteId}.json`);
-}
-
-async function readLocalFallback(noteId: string): Promise<NoteData> {
-  try {
-    const filePath = getLocalFilePath(noteId);
-    const data = await fs.readFile(filePath, "utf-8");
-    const parsed = JSON.parse(data);
-    return {
-      noteId,
-      content: parsed.content || "",
-      attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [],
-      password: parsed.password || null,
-      isLocked: Boolean(parsed.isLocked && parsed.password),
-      updatedAt: parsed.updatedAt || new Date().toISOString(),
-    };
-  } catch {
-    return {
-      noteId,
-      content: "",
-      attachments: [],
-      password: null,
-      isLocked: false,
-      updatedAt: new Date().toISOString(),
-    };
+async function read(noteId: string): Promise<{ note: Stored | null; etag?: string }> {
+  let raw: unknown;
+  let etag: string | undefined;
+  if (cloud) {
+    const blob = await head(`emergency-notepad-${noteId}.json`).catch(error => {
+      if (error instanceof BlobNotFoundError) return null;
+      throw error;
+    });
+    if (!blob) return { note: null };
+    etag = blob.etag;
+    const result = await fetch(`${blob.url}?v=${encodeURIComponent(etag)}`, { cache: "no-store" });
+    if (!result.ok || result.headers.get("etag")?.replaceAll('"', '') !== etag.replaceAll('"', '')) {
+      throw new Error("Could not read the current note version");
+    }
+    raw = await result.json();
+  } else {
+    try {
+      raw = JSON.parse(await fs.readFile(path.join(directory, `note-${noteId}.json`), "utf8"));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return { note: null };
+      throw error;
+    }
   }
+  const note = z.union([envelope, saved]).parse(raw);
+  if (note.noteId !== noteId) throw new Error("Note ID mismatch");
+  return { note, etag };
 }
 
-async function writeLocalFallback(note: NoteData) {
+async function lock(note: z.infer<typeof saved>, password: string) {
+  const salt = randomBytes(16);
+  const iv = randomBytes(12);
+  const key = await deriveKey(password, salt, 32) as Buffer;
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from(note.noteId));
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(note)), cipher.final()]);
+  return {
+    noteId: note.noteId, updatedAt: note.updatedAt,
+    salt: salt.toString("base64"), iv: iv.toString("base64"),
+    tag: cipher.getAuthTag().toString("base64"), ciphertext: ciphertext.toString("base64"),
+  };
+}
+
+async function unlock(note: Stored, password: string) {
+  // Legacy notes are upgraded on their next successful save.
+  if (!("ciphertext" in note)) return !note.isLocked || (password && password === note.password) ? note : null;
+  if (!password) return null;
+  const key = await deriveKey(password, Buffer.from(note.salt, "base64"), 32) as Buffer;
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(note.iv, "base64"));
+  decipher.setAAD(Buffer.from(note.noteId));
+  decipher.setAuthTag(Buffer.from(note.tag, "base64"));
   try {
-    await fs.mkdir(LOCAL_STORAGE_DIR, { recursive: true });
-    const filePath = getLocalFilePath(note.noteId);
-    await fs.writeFile(filePath, JSON.stringify(note), "utf-8");
-  } catch (err) {
-    console.error("Local fallback write failed:", err);
+    const bytes = Buffer.concat([decipher.update(Buffer.from(note.ciphertext, "base64")), decipher.final()]);
+    return saved.parse(JSON.parse(bytes.toString("utf8")));
+  } catch {
+    return null;
   }
 }
 
 export async function GET(req: Request) {
+  const parsed = id.safeParse(new URL(req.url).searchParams.get("noteId"));
+  if (!parsed.success) return response({ error: "Invalid note ID" }, 400);
+  const noteId = parsed.data;
   try {
-    const { searchParams } = new URL(req.url);
-    const noteId = sanitizeNoteId(searchParams.get("noteId"));
-    const reqPassword = searchParams.get("password") || "";
-
-    let noteData: NoteData = await readLocalFallback(noteId);
-
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      try {
-        const { blobs } = await list({ prefix: `emergency-notepad-${noteId}.json` });
-        if (blobs.length > 0) {
-          const res = await fetch(blobs[0].url, { cache: "no-store" });
-          if (res.ok) {
-            const data = await res.json();
-            noteData = {
-              noteId,
-              content: data.content || "",
-              attachments: Array.isArray(data.attachments) ? data.attachments : [],
-              password: data.password || null,
-              isLocked: Boolean(data.isLocked && data.password),
-              updatedAt: data.updatedAt || new Date().toISOString(),
-            };
-          }
-        }
-      } catch (blobErr) {
-        console.warn("Vercel Blob list/fetch failed:", blobErr);
-      }
-    }
-
-    // If note is locked and request doesn't match password, redact sensitive fields
-    if (noteData.isLocked && noteData.password) {
-      if (reqPassword !== noteData.password) {
-        return NextResponse.json({
-          noteId,
-          isLocked: true,
-          hasPassword: true,
-          content: "",
-          attachments: [],
-          updatedAt: noteData.updatedAt,
-        });
-      }
-    }
-
-    return NextResponse.json({
-      ...noteData,
-      isLocked: Boolean(noteData.isLocked && noteData.password),
-      hasPassword: Boolean(noteData.password),
+    const { note } = await read(noteId);
+    const data = note && await unlock(note, decodeURIComponent(req.headers.get("X-Note-Password") || ""));
+    const isLocked = !!note && ("ciphertext" in note || note.isLocked);
+    return response({
+      noteId, isLocked, hasPassword: isLocked, unlocked: !isLocked || !!data,
+      content: data?.content ?? "", attachments: data?.attachments ?? [], updatedAt: note?.updatedAt,
     });
-  } catch (error) {
-    console.error("[EMERGENCY_NOTEPAD_GET]", error);
-    return NextResponse.json({
-      noteId: "default",
-      content: "",
-      attachments: [],
-      isLocked: false,
-      updatedAt: new Date().toISOString(),
-    });
+  } catch {
+    return response({ error: "Failed to read note" }, 503);
   }
 }
 
 export async function POST(req: Request) {
+  const parsed = request.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return response({ error: "Invalid note" }, 400);
+  const { password, currentPassword, ...fields } = parsed.data;
+  if (fields.isLocked && !password) return response({ error: "Password required" }, 400);
+  const { noteId, isLocked } = fields;
   try {
-    const body = await req.json();
-    const noteId = sanitizeNoteId(body.noteId);
-    const content = typeof body.content === "string" ? body.content : "";
-    const attachments = Array.isArray(body.attachments) ? body.attachments : [];
-    const password = typeof body.password === "string" ? body.password : null;
-    const isLocked = Boolean(body.isLocked && password);
-
-    const noteData: NoteData = {
-      noteId,
-      content,
-      attachments,
-      password: password || null,
-      isLocked,
-      updatedAt: new Date().toISOString(),
-    };
-
-    await writeLocalFallback(noteData);
-
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
-      try {
-        const blob = await put(`emergency-notepad-${noteId}.json`, JSON.stringify(noteData), {
-          access: "public",
-          addRandomSuffix: false,
-          allowOverwrite: true,
-        });
-        return NextResponse.json({
-          noteId,
-          content,
-          attachments,
-          isLocked,
-          hasPassword: Boolean(password),
-          updatedAt: noteData.updatedAt,
-          url: blob.url,
-          syncedToCloud: true,
-        });
-      } catch (blobError) {
-        console.warn("Vercel blob put failed, using local cloud fallback:", blobError);
-      }
+    const { note, etag } = await read(noteId);
+    if (note && !await unlock(note, currentPassword ?? password ?? "")) {
+      return response({ error: "Incorrect password" }, 403);
     }
-
-    return NextResponse.json({
-      noteId,
-      content,
-      attachments,
-      isLocked,
-      hasPassword: Boolean(password),
-      updatedAt: noteData.updatedAt,
-      syncedToCloud: false,
-    });
-  } catch (error) {
-    console.error("[EMERGENCY_NOTEPAD_POST]", error);
-    return NextResponse.json({ error: "Failed to sync note" }, { status: 500 });
+    const updatedAt = new Date().toISOString();
+    const data = { ...fields, updatedAt };
+    const raw = JSON.stringify(isLocked && password ? await lock(data, password) : data);
+    if (cloud) {
+      await put(`emergency-notepad-${noteId}.json`, raw, {
+        access: "public", addRandomSuffix: false, allowOverwrite: !!note, ifMatch: etag,
+      });
+    } else {
+      if (process.env.VERCEL) return response({ error: "Cloud storage unavailable" }, 503);
+      await fs.mkdir(directory, { recursive: true });
+      const target = path.join(directory, `note-${noteId}.json`);
+      const temp = target + "." + randomBytes(12).toString("hex");
+      await fs.writeFile(temp, raw, { mode: 0o600 });
+      await fs.rename(temp, target);
+    }
+    return response({ noteId, isLocked, hasPassword: isLocked, updatedAt, syncedToCloud: cloud });
+  } catch {
+    return response({ error: "Failed to save note" }, 503);
   }
 }

@@ -11,7 +11,7 @@ import { processFileForWeb } from "@/lib/fileProcessing";
 interface EditRecordModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialData: any;
+  initialData: import("@/lib/profile").DashboardData;
 }
 
 export default function EditRecordModal({ isOpen, onClose, initialData }: EditRecordModalProps) {
@@ -26,7 +26,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
     gender: initialData.gender || "",
     height: initialData.height || "",
     weight: initialData.weight || "",
-    medications: initialData.medications || initialData.medicalNotes || "",
+    medications: initialData.medications || "",
     allergies: initialData.allergies || [],
     medicalConditions: initialData.medicalConditions || [],
     currentMedications: initialData.currentMedications || [],
@@ -173,11 +173,11 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
     // Delete associated files from blob storage
     if (item.files && item.files.length > 0) {
       toast.loading("Cleaning up files...", { id: "delete-progress" });
-      await Promise.all(item.files.map((file: any) => deleteFile(file.url)));
+      await Promise.all(item.files.map((file) => deleteFile(file.url)));
       toast.dismiss("delete-progress");
     }
 
-    const updatedHistory = formData.history.filter((_: any, i: number) => i !== index);
+    const updatedHistory = formData.history.filter((_, i: number) => i !== index);
     const updatedData = { ...formData, history: updatedHistory };
     setFormData(updatedData);
     
@@ -339,7 +339,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
                           onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
                           className="w-full bg-slate-950/40 border border-white/10 text-white rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:ring-4 focus:ring-cyan-500/20 focus:border-cyan-500/50 transition-all text-sm font-semibold appearance-none cursor-pointer shadow-sm"
                         >
-                          {["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map(bg => (
+                          {["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-", "Oh (Bombay)", "Unknown"].map(bg => (
                             <option key={bg} value={bg} className="bg-slate-900 text-white">{bg}</option>
                           ))}
                         </select>
@@ -839,7 +839,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
 
               {/* List of existing history */}
               <div className="grid grid-cols-1 gap-4">
-                {formData.history.length > 0 ? formData.history.map((item: any, index: number) => (
+                {formData.history.length > 0 ? formData.history.map((item, index: number) => (
                   <div key={index} className="p-6 rounded-[2rem] bg-slate-950/20 border border-white/5 flex items-center justify-between group hover:bg-slate-950/40 hover:border-white/10 transition-all">
                     <div className="flex items-center gap-5 overflow-hidden">
                       <div className="w-14 h-14 rounded-2xl bg-cyan-500/5 flex items-center justify-center shrink-0 group-hover:bg-cyan-500/10 transition-colors">
@@ -849,7 +849,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
                         <h4 className="text-base font-black tracking-tight text-slate-200">{item.title}</h4>
                         {item.files && item.files.length > 0 && (
                           <div className="flex flex-wrap gap-2 mt-2">
-                            {item.files.map((file: any, fIdx: number) => (
+                            {item.files.map((file, fIdx: number) => (
                               <span key={fIdx} className="text-[10px] px-2 py-1 bg-slate-950/40 text-slate-300 border border-white/10 rounded-lg truncate max-w-[150px] font-medium">
                                 {file.name}
                               </span>

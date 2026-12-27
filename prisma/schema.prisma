@@ -18,6 +18,8 @@ enum Gender {
 }
 
 enum BloodGroup {
+  UNKNOWN
+  BOMBAY
   A_POSITIVE
   A_NEGATIVE
   B_POSITIVE

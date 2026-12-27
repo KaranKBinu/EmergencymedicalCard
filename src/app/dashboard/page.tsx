@@ -3,16 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import DashboardClient from "@/components/DashboardClient";
 
-const REVERSE_BLOOD_GROUP_MAP: Record<string, string> = {
-  "A_POSITIVE": "A+",
-  "A_NEGATIVE": "A-",
-  "B_POSITIVE": "B+",
-  "B_NEGATIVE": "B-",
-  "AB_POSITIVE": "AB+",
-  "AB_NEGATIVE": "AB-",
-  "O_POSITIVE": "O+",
-  "O_NEGATIVE": "O-",
-};
+import { bloodLabels, readHistory } from "@/lib/profile";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -38,7 +29,7 @@ export default async function DashboardPage() {
 
   const userData = {
     fullName: user.fullName,
-    bloodGroup: REVERSE_BLOOD_GROUP_MAP[user.bloodGroup] || user.bloodGroup,
+    bloodGroup: bloodLabels[user.bloodGroup] || user.bloodGroup,
     emergencyPhone: user.emergencyPhone,
     emergencyName: user.emergencyName,
     allergies: user.allergies,
@@ -52,10 +43,7 @@ export default async function DashboardPage() {
     address: user.address || undefined,
     gender: user.gender || undefined,
     createdAt: user.createdAt,
-    history: user.history.map(h => ({
-      ...h,
-      files: Array.isArray(h.files) ? h.files : []
-    })),
+    history: readHistory(user.history),
     publicId: user.email // Using email as the public ID
   };
 

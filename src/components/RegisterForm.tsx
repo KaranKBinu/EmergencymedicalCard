@@ -7,7 +7,7 @@ import {
   User, Mail, Lock, Phone, Droplets,
   ChevronRight, ChevronLeft, CheckCircle2,
   Calendar, MapPin, Ruler, Scale, Activity,
-  Stethoscope, FileText, Camera, Globe, Home, Eye, EyeOff, X, Plus, Pill, QrCode, Smartphone, Download, AlertTriangle, Syringe, HeartPulse, ShieldAlert, Check, ShieldCheck, Heart, Cross, ScanFace, FileUp, Loader2, Info
+  Stethoscope, FileText, Camera, Home, Eye, EyeOff, X, Plus, Pill, Loader2
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { processFileForWeb } from "@/lib/fileProcessing";
@@ -50,8 +50,7 @@ export default function RegisterForm() {
   useEffect(() => {
     if (isDropdownOpen && countries.length === 0) {
       import("country-list-with-dial-code-and-flag").then((module) => {
-        const list = module.default.getAll().map((c: any) => {
-          const data = c.data || c;
+        const list = module.default.getAll().map((data) => {
           return {
             name: data.name,
             flag: data.flag,
@@ -127,7 +126,7 @@ export default function RegisterForm() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value } as any));
+    setFormData(prev => ({ ...prev, [name]: value }));
 
     // Clear error dynamically as they type if it exists
     if (errors[name]) {
@@ -141,7 +140,7 @@ export default function RegisterForm() {
 
   const handleBlur = async (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    let newErrors = { ...errors };
+    const newErrors = { ...errors };
 
     if (name === "email") {
       if (!value.trim() || !value.includes("@") || !value.includes(".")) {
@@ -546,7 +545,7 @@ export default function RegisterForm() {
                         <div className="fixed inset-0 z-40" onClick={() => setIsGenderOpen(false)} />
                         <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                           <div className="p-2 flex flex-col gap-1">
-                            {["MALE", "FEMALE", "OTHER"].map((g, i) => (
+                            {["MALE", "FEMALE", "OTHER"].map((g) => (
                               <button
                                 key={g}
                                 type="button"

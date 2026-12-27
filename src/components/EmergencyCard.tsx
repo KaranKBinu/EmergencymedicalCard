@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Phone, Droplets, User, Activity, Scale, Ruler, Info, Calendar, AlertTriangle, Mars, Venus, Transgender } from "lucide-react";
+import { Phone, Droplets, User, Activity, Scale, Ruler, Info, Calendar, Mars, Venus, Transgender } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef } from "react";
 import Image from "next/image";
@@ -89,9 +89,6 @@ const formatWeight = (w?: string) => {
 function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyData; publicUrl: string; priority?: boolean }) {
   const [isImgLoading, setIsImgLoading] = useState(true);
 
-  useEffect(() => {
-    setIsImgLoading(true);
-  }, [data.photoUrl]);
 
   return (
     <div className="relative h-full flex flex-col p-5 gap-2.5 select-none">
@@ -313,21 +310,21 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
   const [isHovered, setIsHovered]   = useState(false);
   const currentFlipped              = forcedSide ? (forcedSide === 'back') : isFlipped;
   const [isMounted, setIsMounted] = useState(false);
-  const [scale, setScale]           = useState(1);
-  const [isMobile, setIsMobile]     = useState(false);
+  const [measuredScale, setScale]           = useState(1);
+  const [mobileLayout, setIsMobile]     = useState(false);
   const containerRef                = useRef<HTMLDivElement>(null);
 
+  const scale = disableResponsive ? 1 : measuredScale;
+  const isMobile = !disableResponsive && mobileLayout;
   const publicUrl = isMounted && typeof window !== "undefined"
-    ? `${window.location.origin}/v/${data.publicId || 'sample-id'}`
+    ? `${window.location.origin}/v/${encodeURIComponent(data.publicId || 'sample-id')}`
     : "";
 
   useEffect(() => {
-    setTimeout(() => setIsMounted(true), 0);
+    const mount = requestAnimationFrame(() => setIsMounted(true));
 
     if (disableResponsive) {
-      setIsMobile(false);
-      setScale(1);
-      return;
+      return () => cancelAnimationFrame(mount);
     }
 
     const resize = () => {
@@ -338,7 +335,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
       setScale(mob ? Math.min(1.1, (w - 32) / 304) : Math.min(1, w / 480));
     };
 
-    resize();
+    const frame = requestAnimationFrame(resize);
     window.addEventListener('resize', resize);
     
     let t1: NodeJS.Timeout | undefined;
@@ -355,6 +352,8 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
     }
 
     return () => {
+      cancelAnimationFrame(mount);
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       if (t1) clearTimeout(t1);
       if (t2) clearTimeout(t2);
@@ -383,7 +382,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
             <CardGlows />
             {forcedSide === 'front'
-              ? <FrontContent data={data} publicUrl={publicUrl} priority={priority} />
+              ? <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
               : <BackContent data={data} />
             }
           </div>
@@ -425,7 +424,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           <div className="absolute inset-0 backface-hidden">
             <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
               <CardGlows />
-              <FrontContent data={data} publicUrl={publicUrl} priority={priority} />
+              <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
             </div>
           </div>
 

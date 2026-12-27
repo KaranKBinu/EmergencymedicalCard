@@ -22,7 +22,7 @@ interface PublicMedicalRecord {
   address?: string;
   dob?: string;
   gender?: string;
-  history: any[];
+  history: import("@/lib/profile").DashboardData["history"];
 }
 
 const containerVariants = {
@@ -261,7 +261,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
               <div className="space-y-3">
                 <SectionTitle icon={<Clock className="w-4 h-4 text-sky-400" />} title="Medical History" />
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                  {data.history.map((item: any, idx: number) => (
+                  {data.history.map((item, idx: number) => (
                     <motion.div
                       variants={itemVariants}
                       key={idx}
