@@ -1,32 +1,26 @@
-import { SignJWT, jwtVerify, errors, type JWTPayload } from 'jose';
+import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-function signingKey() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error('JWT_SECRET is required');
-  return new TextEncoder().encode(secret);
-}
+const secretKey = process.env.JWT_SECRET || 'your-super-secret-key-change-me';
+const key = new TextEncoder().encode(secretKey);
 
-type User = { id: string; email: string; role: string };
-type Session = JWTPayload & { user: User; expires: Date | string };
-
-export async function encrypt(payload: Session) {
+export async function encrypt(payload: any) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('2h')
-    .sign(signingKey());
+    .sign(key);
 }
 
-export async function decrypt(input: string): Promise<Session> {
-  const { payload } = await jwtVerify(input, signingKey(), {
+export async function decrypt(input: string): Promise<any> {
+  const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
-  return payload as Session;
+  return payload;
 }
 
-export async function login(user: User) {
+export async function login(user: any) {
   // Create the session
   const expires = new Date(Date.now() + 2 * 60 * 60 * 1000);
   const session = await encrypt({ user, expires });
@@ -45,12 +39,7 @@ export async function getSession() {
   const cookieStore = await cookies();
   const session = cookieStore.get('session')?.value;
   if (!session) return null;
-  try {
-    return await decrypt(session);
-  } catch (error) {
-    if (error instanceof errors.JOSEError) return null;
-    throw error;
-  }
+  return await decrypt(session);
 }
 
 export async function updateSession(request: NextRequest) {
@@ -65,7 +54,7 @@ export async function updateSession(request: NextRequest) {
     name: 'session',
     value: await encrypt(parsed),
     httpOnly: true,
-    expires: new Date(parsed.expires),
+    expires: parsed.expires,
   });
   return res;
 }

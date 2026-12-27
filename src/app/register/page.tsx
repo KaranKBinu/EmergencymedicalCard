@@ -62,8 +62,8 @@ export default function RegisterPage() {
       if (!res.ok) throw new Error(data.error || 'Registration failed');
 
       router.push('/login');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Request failed");
+    } catch (err: any) {
+      setError(err.message);
     } finally {
       setIsLoading(false);
     }

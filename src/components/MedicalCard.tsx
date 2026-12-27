@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useRef, useState, useSyncExternalStore } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   Box,
   Typography,
   Button,
   Stack,
+  Divider,
   Paper,
   CircularProgress,
   Chip,
@@ -14,17 +14,14 @@ import {
 import {
   Download as DownloadIcon,
   LocalHospital as HospitalIcon,
+  Bloodtype as BloodIcon,
   WaterDrop as DropIcon,
   Straighten as HeightIcon,
   Scale as WeightIcon,
   Event as DateIcon,
   History as HistoryIcon,
 } from '@mui/icons-material';
-import { formatBirthDate } from '@/lib/dates';
-
-const subscribe = () => () => {};
-const getOrigin = () => window.location.origin;
-const serverOrigin = () => '';
+import { format } from 'date-fns';
 
 interface HistoryItem {
   date: string;
@@ -51,34 +48,17 @@ interface MedicalCardProps {
   };
 }
 
-  const VitalsBox = ({ icon, label, value, forExport = false }: { icon: React.ReactElement<{ sx?: object }>; label: string; value?: string; forExport?: boolean }) => (
-    <Box sx={{
-      p: 0.8,
-      px: 1.2,
-      borderRadius: 1.5,
-      bgcolor: forExport ? '#f5f5f5' : 'rgba(255,255,255,0.03)',
-      border: `1px solid ${forExport ? '#eee' : 'rgba(255,255,255,0.05)'}`,
-      display: 'flex',
-      flexDirection: 'column',
-      minWidth: 'fit-content'
-    }}>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-        {React.cloneElement(icon, { sx: { fontSize: 12, color: 'primary.main' } })}
-        <Typography variant="caption" sx={{ fontSize: '0.55rem', fontWeight: 800, color: 'text.secondary', opacity: 0.8 }}>
-          {label}
-        </Typography>
-      </Stack>
-      <Typography variant="body2" sx={{ fontWeight: 900, fontSize: '0.75rem', pl: 0.2 }}>
-        {value || '---'}
-      </Typography>
-    </Box>
-  );
-
 export default function MedicalCard({ data }: MedicalCardProps) {
   const [isGenerating, setIsGenerating] = useState(false);
-  const origin = useSyncExternalStore(subscribe, getOrigin, serverOrigin);
+  const [origin, setOrigin] = useState('');
   const exportRef = useRef<HTMLDivElement>(null);
-  const publicUrl = origin + '/public/' + data.id;
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const publicUrl = `${origin}/public/${data.id}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(publicUrl)}&bgcolor=ffffff&color=000000`;
 
   const handleDownloadPDF = async () => {
     if (!exportRef.current) return;
@@ -151,7 +131,30 @@ export default function MedicalCard({ data }: MedicalCardProps) {
     }
   };
 
-  const renderFront = (forExport = false) => (
+  const VitalsBox = ({ icon, label, value, forExport = false }: any) => (
+    <Box sx={{
+      p: 0.8,
+      px: 1.2,
+      borderRadius: 1.5,
+      bgcolor: forExport ? '#f5f5f5' : 'rgba(255,255,255,0.03)',
+      border: `1px solid ${forExport ? '#eee' : 'rgba(255,255,255,0.05)'}`,
+      display: 'flex',
+      flexDirection: 'column',
+      minWidth: 'fit-content'
+    }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+        {React.cloneElement(icon, { sx: { fontSize: 12, color: 'primary.main' } })}
+        <Typography variant="caption" sx={{ fontSize: '0.55rem', fontWeight: 800, color: 'text.secondary', opacity: 0.8 }}>
+          {label}
+        </Typography>
+      </Stack>
+      <Typography variant="body2" sx={{ fontWeight: 900, fontSize: '0.75rem', pl: 0.2 }}>
+        {value || '---'}
+      </Typography>
+    </Box>
+  );
+
+  const CardFront = ({ forExport = false }: { forExport?: boolean }) => (
     <Paper
       elevation={forExport ? 0 : 12}
       sx={{
@@ -223,7 +226,7 @@ export default function MedicalCard({ data }: MedicalCardProps) {
         </Box>
 
         <Stack direction="row" spacing={0.8} sx={{ mb: 0.2 }}>
-          <VitalsBox icon={<DateIcon />} label="DOB" value={formatBirthDate(data.dob, 'dd MMM yyyy')} forExport={forExport} />
+          <VitalsBox icon={<DateIcon />} label="DOB" value={data.dob ? format(new Date(data.dob), 'dd MMM yyyy') : null} forExport={forExport} />
           <VitalsBox icon={<HeightIcon />} label="HT" value={data.height} forExport={forExport} />
           <VitalsBox icon={<WeightIcon />} label="WT" value={data.weight} forExport={forExport} />
         </Stack>
@@ -279,7 +282,7 @@ export default function MedicalCard({ data }: MedicalCardProps) {
     </Paper>
   );
 
-  const renderBack = (forExport = false) => (
+  const CardBack = ({ forExport = false }: { forExport?: boolean }) => (
     <Paper
       elevation={forExport ? 0 : 12}
       sx={{
@@ -377,7 +380,11 @@ export default function MedicalCard({ data }: MedicalCardProps) {
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             mb: 1
           }}>
-            {origin && <QRCodeSVG value={publicUrl} title="Emergency QR" size={85} marginSize={4} style={{ display: 'block' }} />}
+            <img
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=85x85&data=${publicUrl}&color=000&bgcolor=fff&margin=0&qzone=1`}
+              alt="Emergency QR"
+              style={{ width: 85, height: 85, display: 'block' }}
+            />
           </Box>
           <Typography sx={{ fontSize: '0.4rem', fontWeight: 900, color: 'primary.main', letterSpacing: 0.5 }}>SCAN FOR PROFILE</Typography>
         </Box>
@@ -403,8 +410,8 @@ export default function MedicalCard({ data }: MedicalCardProps) {
         spacing={4}
         sx={{ width: '100%', justifyContent: 'center', alignItems: 'center' }}
       >
-        {renderFront()}
-        {renderBack()}
+        <CardFront />
+        <CardBack />
       </Stack>
 
       <Stack direction="row" spacing={2}>
@@ -433,8 +440,8 @@ export default function MedicalCard({ data }: MedicalCardProps) {
 
       {/* Export container - cards side by side for proper aspect ratio */}
       <Box ref={exportRef} sx={{ display: 'none', flexDirection: 'row', gap: 4, p: 6, bgcolor: '#fff', width: 'fit-content' }}>
-        {renderFront(true)}
-        {renderBack(true)}
+        <CardFront forExport />
+        <CardBack forExport />
       </Box>
     </Box>
   );

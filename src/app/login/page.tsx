@@ -58,8 +58,8 @@ export default function LoginPage() {
 
       router.push('/dashboard');
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Request failed");
+    } catch (err: any) {
+      setError(err.message);
     } finally {
       setIsLoading(false);
     }
