@@ -52,7 +52,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
   return (
     <MotionConfig reducedMotion="user">
     <motion.div
-      initial="hidden"
+      initial={false}
       animate="show"
       variants={containerVariants}
       className="min-h-screen text-white font-sans"
@@ -62,7 +62,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
           MOBILE: single stacked column
       ───────────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-8 lg:py-12">
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+        <div className="flex flex-col lg:flex-row gap-4 lg:gap-8 items-start">
 
           {/* ══════════════════════════════════════
               LEFT SIDEBAR — sticky on desktop
@@ -73,7 +73,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
           >
             {/* Profile card */}
             <div
-              className="rounded-[2rem] border border-white/8 p-6 flex flex-col items-center text-center space-y-4"
+              className="rounded-[2rem] border border-white/8 p-4 sm:p-6 flex flex-col items-center text-center space-y-3"
               style={glass}
             >
               {/* Avatar */}
@@ -103,7 +103,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                   )}
                 </div>
                 {data.dob && (
-                  <div className="flex items-center justify-center gap-1.5 text-white/35">
+                  <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
                     <Calendar className="w-3 h-3" />
                     <span className="text-xs font-bold">{data.dob}</span>
                   </div>
@@ -177,7 +177,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                         )}
                         <div
                           className={`px-4 py-3 rounded-2xl border font-black text-sm text-center hover:scale-[1.02] transition-transform ${
-                            isMed ? 'border-sky-500/20 text-sky-300' : 'border-red-500/20 text-red-300'
+                            isMed ? 'border-teal-400/20 text-teal-200' : 'border-red-500/20 text-red-300'
                           }`}
                           style={{
                             background: isMed ? 'rgba(14,165,233,0.08)' : 'rgba(239,68,68,0.08)',
@@ -212,12 +212,12 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
             {/* ── Current Medications ── */}
             {data.currentMedications && data.currentMedications.length > 0 && (
               <motion.div variants={itemVariants} className="space-y-3">
-                <SectionTitle icon={<Pill className="w-4 h-4 text-sky-400" />} title="Current Medications" />
+                <SectionTitle icon={<Pill className="w-4 h-4 text-accent" />} title="Current Medications" />
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {data.currentMedications.map((m) => (
                     <div
                       key={m}
-                      className="px-4 py-3 rounded-2xl border border-sky-500/18 text-sky-300 font-black text-sm text-center hover:scale-[1.02] transition-transform"
+                      className="px-4 py-3 rounded-2xl border border-teal-400/18 text-teal-200 font-black text-sm text-center hover:scale-[1.02] transition-transform"
                       style={{ background: 'rgba(14,165,233,0.07)', backdropFilter: 'blur(14px)' }}
                     >
                       {m}
@@ -259,29 +259,29 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
             {/* ── Medical History ── */}
             {data.history && data.history.length > 0 && (
               <div className="space-y-3">
-                <SectionTitle icon={<Clock className="w-4 h-4 text-sky-400" />} title="Medical History" />
+                <SectionTitle icon={<Clock className="w-4 h-4 text-accent" />} title="Medical History" />
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                   {data.history.map((item, idx: number) => (
                     <motion.div
                       variants={itemVariants}
                       key={idx}
-                      className="rounded-[2rem] border border-white/7 p-5 lg:p-6 relative overflow-hidden group hover:border-sky-500/18 transition-colors"
+                      className="rounded-[2rem] border border-white/7 p-5 lg:p-6 relative overflow-hidden group hover:border-teal-400/18 transition-colors"
                       style={glass}
                     >
-                      <div className="absolute top-0 right-0 w-20 h-20 bg-sky-500/4 blur-2xl -mr-10 -mt-10 group-hover:bg-sky-500/6 transition-colors" />
+                      <div className="absolute top-0 right-0 w-20 h-20 bg-teal-400/4 blur-2xl -mr-10 -mt-10 group-hover:bg-teal-400/6 transition-colors" />
 
                       <div className="flex justify-between items-start gap-3 mb-3">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div
-                            className="w-8 h-8 shrink-0 rounded-xl border border-sky-500/18 flex items-center justify-center"
+                            className="w-8 h-8 shrink-0 rounded-xl border border-teal-400/18 flex items-center justify-center"
                             style={{ background: 'rgba(14,165,233,0.09)' }}
                           >
-                            <Activity className="w-4 h-4 text-sky-400" />
+                            <Activity className="w-4 h-4 text-accent" />
                           </div>
                           <h4 className="font-extrabold text-white text-sm lg:text-base tracking-tight leading-tight">{item.title}</h4>
                         </div>
                         <span
-                          className="text-[9px] font-black text-white/35 uppercase tracking-widest px-2.5 py-1 rounded-lg border border-white/7 shrink-0 whitespace-nowrap"
+                          className="text-[9px] font-black text-muted-foreground uppercase tracking-widest px-2.5 py-1 rounded-lg border border-white/7 shrink-0 whitespace-nowrap"
                           style={glassDark}
                         >
                           {item.date}
@@ -315,16 +315,16 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
         >
           <Link
             href="/register"
-            className="flex items-center justify-between p-4 rounded-2xl border border-sky-500/30 hover:border-sky-400/50 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer group shadow-2xl shadow-black/40 w-full text-left"
+            className="flex items-center justify-between p-4 rounded-2xl border border-teal-400/30 hover:border-sky-400/50 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer group shadow-2xl shadow-black/40 w-full text-left"
             style={{ background: "rgba(10,22,40,0.85)", backdropFilter: "blur(20px)" }}
           >
             <div className="min-w-0 pr-3">
-              <span className="text-[8px] uppercase font-black text-sky-400 tracking-widest block mb-0.5">Get Protected</span>
-              <p className="text-xs font-black text-white leading-tight group-hover:text-sky-300 transition-colors">Create Your Own Pass</p>
+              <span className="text-[8px] uppercase font-black text-accent tracking-widest block mb-0.5">Get Protected</span>
+              <p className="text-xs font-black text-white leading-tight group-hover:text-teal-200 transition-colors">Create Your Own Pass</p>
               <p className="text-[9px] text-white/45 font-medium mt-0.5">Free digital medical identity card</p>
             </div>
-            <div className="w-8 h-8 shrink-0 rounded-lg bg-sky-500/25 border border-sky-400/35 flex items-center justify-center group-hover:translate-x-0.5 transition-all shadow-md shadow-sky-500/10">
-              <ArrowRight className="w-3.5 h-3.5 text-sky-300" />
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-teal-400/25 border border-sky-400/35 flex items-center justify-center group-hover:translate-x-0.5 transition-all shadow-md shadow-teal-400/10">
+              <ArrowRight className="w-3.5 h-3.5 text-teal-200" />
             </div>
           </Link>
         </motion.div>
@@ -342,7 +342,7 @@ function SectionTitle({ icon, title }: { icon: React.ReactNode, title: string })
   return (
     <div className="flex items-center gap-2 px-1 mb-1">
       {icon}
-      <h2 className="text-xs font-extrabold uppercase tracking-widest text-white/35">{title}</h2>
+      <h2 className="text-xs font-extrabold uppercase tracking-widest text-muted-foreground">{title}</h2>
     </div>
   );
 }
@@ -376,6 +376,6 @@ function AlertCard({ label, variant }: { label: string, variant: 'destructive' |
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <p className="text-white/25 text-sm italic font-medium px-1 py-3">{text}</p>
+    <p className="text-muted-foreground text-sm italic font-medium px-1 py-3">{text}</p>
   );
 }

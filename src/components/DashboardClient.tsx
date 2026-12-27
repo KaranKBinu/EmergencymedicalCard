@@ -198,15 +198,15 @@ export default function DashboardClient({ initialData }: { initialData: import("
   };
 
   return (
-    <div className="min-h-screen text-white overflow-x-hidden">
-      <nav className="border-b border-white/10 bg-white/5 backdrop-blur-2xl sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-6 h-20 flex items-center justify-between">
+    <div className="min-h-dvh text-white">
+      <nav className="site-header border-b border-white/10 sticky z-50">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-md shadow-sky-500/10">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-md shadow-teal-400/10">
               <Activity className="w-5 h-5 text-white" />
             </div>
-            <span className="font-black font-outfit tracking-tight text-xl text-white">
-              Pulse<span className="text-sky-400">ID</span>
+            <span className="font-black font-heading tracking-tight text-xl text-white">
+              Pulse<span className="text-accent">ID</span>
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -215,7 +215,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
               className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-sm rounded-xl transition-all text-[11px] font-black uppercase tracking-widest text-white/80 hover:text-white shadow-sm"
               aria-label="Edit card"
             >
-              <Edit3 className="w-3.5 h-3.5 text-sky-400" />
+              <Edit3 className="w-3.5 h-3.5 text-accent" />
               <span className="hidden sm:inline">Edit Card</span>
             </button>
             <div className="w-px h-6 bg-slate-200 hidden sm:block" />
@@ -230,23 +230,23 @@ export default function DashboardClient({ initialData }: { initialData: import("
         </div>
       </nav>
 
-      <div className="relative z-10 max-w-5xl mx-auto px-6 py-8 sm:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-12">
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-12">
           <div className="lg:col-span-2 space-y-6 sm:space-y-8">
             <div className="space-y-1 sm:space-y-2">
-              <h1 className="text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-tight text-white">Your emergency card</h1>
+              <h1 className="text-3xl sm:text-4xl font-black font-heading tracking-tight leading-tight text-white">Your emergency card</h1>
               <p className="text-white/50 text-sm font-medium">{isProfileIncomplete ? 'Complete your profile to share or download your card.' : 'Preview, download or share your emergency card.'}</p>
               
               {isProfileIncomplete && (
                 <motion.div 
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mt-4 p-4 bg-sky-500/15 border border-sky-400/30 backdrop-blur-sm rounded-2xl flex items-start gap-3"
+                  className="mt-4 p-4 bg-teal-400/15 border border-sky-400/30 backdrop-blur-sm rounded-2xl flex items-start gap-3"
                 >
-                  <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                  <Shield className="w-5 h-5 text-accent shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-sky-300 uppercase tracking-wider">Profile Incomplete</p>
-                    <p className="text-[11px] text-sky-400/80 font-medium leading-relaxed">
+                    <p className="text-xs font-bold text-teal-200 uppercase tracking-wider">Profile Incomplete</p>
+                    <p className="text-[11px] text-accent/80 font-medium leading-relaxed">
                       Missing details include {missingFields.join(", ")}.
                     </p>
                   </div>
@@ -254,7 +254,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
               )}
             </div>
 
-            <div className="backdrop-blur-2xl rounded-[2.5rem] sm:rounded-[3rem] p-4 sm:p-16 flex flex-col items-center border border-white/8 shadow-2xl shadow-black/30 w-full overflow-hidden" style={{background: 'rgba(255,255,255,0.03)'}}>
+            <div className="backdrop-blur-2xl rounded-[2.5rem] sm:rounded-[3rem] p-4 sm:p-8 flex flex-col items-center border border-white/8 shadow-2xl shadow-black/30 w-full overflow-hidden" style={{background: 'rgba(255,255,255,0.03)'}}>
               <div 
                 className="w-full flex justify-center perspective-1000"
                 onMouseMove={isMobile ? undefined : handleMouseMove}
@@ -262,7 +262,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
               >
                 <motion.div 
                   style={isMobile ? {} : { rotateX, rotateY, transformStyle: "preserve-3d" }}
-                  className="relative group cursor-pointer transition-shadow"
+                  className="relative w-full max-w-[480px] group cursor-pointer transition-shadow"
                 >
                   <EmergencyCard data={initialData} />
                   
@@ -276,19 +276,19 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   
                   {/* Subtle Floating Shadow */}
                   {!isMobile && (
-                    <div className="absolute -inset-4 bg-sky-500/10 blur-3xl opacity-0 group-hover:opacity-30 transition-opacity -z-10 rounded-full" />
+                    <div className="absolute -inset-4 bg-teal-400/10 blur-3xl opacity-0 group-hover:opacity-30 transition-opacity -z-10 rounded-full" />
                   )}
                 </motion.div>
               </div>
               
-              <div className="flex flex-col gap-4 w-full max-w-md mt-10">
+              <div className="flex flex-col gap-4 w-full max-w-md mt-4 sm:mt-8">
                 <div className="relative w-full" ref={dropdownRef}>
                   <button 
                     aria-expanded={isDownloadOpen}
                   onKeyDown={event => { if (event.key === "Escape") setIsDownloadOpen(false); }}
                   onClick={() => !isProfileIncomplete && setIsDownloadOpen(!isDownloadOpen)}
                     disabled={isProfileIncomplete}
-                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-all shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-sky-600 hover:scale-[1.02]'}`}
+                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-all shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-teal-800 hover:scale-[1.02]'}`}
                   >
                     <Download className="w-5 h-5" />
                     <span>Download Your Card</span>
@@ -301,7 +301,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute bottom-full left-0 w-full mb-3 p-2 bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-[1.5rem] shadow-2xl z-[60] overflow-hidden"
+                        className="mt-2 w-full p-2 bg-card border border-white/10 rounded-[1.5rem] shadow-2xl z-[60] overflow-hidden"
                       >
                         <div className="flex flex-col gap-1">
                           <button
@@ -310,12 +310,12 @@ export default function DashboardClient({ initialData }: { initialData: import("
                             }}
                             className="flex items-center gap-3 p-4 hover:bg-white/5 rounded-xl transition-all group text-left w-full cursor-pointer"
                           >
-                            <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-white transition-colors">
+                            <div className="w-10 h-10 rounded-lg bg-red-500/15 flex items-center justify-center text-red-200 transition-colors">
                               <FileText className="w-5 h-5" />
                             </div>
                             <div className="flex flex-col">
                               <span className="text-sm font-bold text-white">Download PDF Document</span>
-                              <span className="text-[10px] text-white/50 font-medium">Ready for high-quality printing</span>
+                              <span className="text-[10px] text-muted-foreground font-medium">Ready for high-quality printing</span>
                             </div>
                           </button>
 
@@ -327,12 +327,12 @@ export default function DashboardClient({ initialData }: { initialData: import("
                             }}
                             className="flex items-center gap-3 p-4 hover:bg-white/5 rounded-xl transition-all group text-left w-full cursor-pointer"
                           >
-                            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center text-primary transition-colors">
+                            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center text-accent transition-colors">
                               <ImageIcon className="w-5 h-5" />
                             </div>
                             <div className="flex flex-col">
                               <span className="text-sm font-bold text-white">Export PNG Images</span>
-                              <span className="text-[10px] text-white/50 font-medium">Front & Back high-res files</span>
+                              <span className="text-[10px] text-muted-foreground font-medium">Front & Back high-res files</span>
                             </div>
                           </button>
                         </div>
@@ -346,7 +346,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
                   className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-[1.5rem] shadow-sm transition-all cursor-pointer font-bold text-sm hover:scale-[1.01]"
                 >
-                  <Edit3 className="w-5 h-5 text-sky-400" />
+                  <Edit3 className="w-5 h-5 text-accent" />
                   <span>Edit Medical Record</span>
                 </button>
 
@@ -356,12 +356,12 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   className={`w-full relative overflow-hidden group p-4 bg-white/5 border border-white/10 rounded-[1.5rem] shadow-sm transition-all ${isProfileIncomplete ? 'opacity-40 grayscale cursor-not-allowed font-medium' : 'hover:bg-white/10 cursor-pointer'}`}
                 >
                   <div className="flex items-center gap-4 relative z-10">
-                    <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary transition-transform duration-300 ${!isProfileIncomplete && 'group-hover:scale-110'}`}>
+                    <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-accent transition-transform duration-300 ${!isProfileIncomplete && 'group-hover:scale-110'}`}>
                       <Share2 className="w-5 h-5" />
                     </div>
                     <div className="flex flex-col text-left">
-                      <span className={`text-sm font-bold text-white transition-colors ${!isProfileIncomplete && 'group-hover:text-sky-300'}`}>Copy emergency profile link</span>
-                      <span className="text-[10px] text-white/50 font-medium">Anyone with this link can view the emergency profile.</span>
+                      <span className={`text-sm font-bold text-white transition-colors ${!isProfileIncomplete && 'group-hover:text-teal-200'}`}>Copy emergency profile link</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">Anyone with this link can view the emergency profile.</span>
                     </div>
                   </div>
                   {!isProfileIncomplete && <div className="absolute top-0 right-0 w-32 h-full bg-gradient-to-l from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />}
@@ -381,16 +381,16 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
           <div className="space-y-6">
             <div className="backdrop-blur-2xl rounded-[2.5rem] p-8 border border-white/8 shadow-2xl shadow-black/30 relative overflow-hidden group" style={{background: 'rgba(255,255,255,0.03)'}}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500/5 blur-3xl -mr-16 -mt-16 group-hover:bg-sky-500/10 transition-colors" />
+              <div className="absolute top-0 right-0 w-32 h-32 bg-teal-400/5 blur-3xl -mr-16 -mt-16 group-hover:bg-teal-400/10 transition-colors" />
               
-              <h3 className="text-lg font-black font-outfit mb-8 flex items-center gap-2 text-white">
-                <Shield className="w-4 h-4 text-sky-400" /> 
+              <h3 className="text-lg font-black font-heading mb-8 flex items-center gap-2 text-white">
+                <Shield className="w-4 h-4 text-accent" />
                 <span className="tracking-tight uppercase text-xs">Current Status</span>
               </h3>
               
               <div className="grid grid-cols-1 gap-4">
                 <StatusCard 
-                  icon={<Droplets className="w-4 h-4 text-primary fill-primary/10" />} 
+                  icon={<Droplets className="w-4 h-4 text-accent fill-primary/10" />}
                   label="Blood Group" 
                   value={initialData.bloodGroup} 
                 />
@@ -427,7 +427,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                             <span 
                               className={`px-2 py-1 rounded-md text-[10px] font-bold border flex items-center gap-1 ${
                                 isMed 
-                                  ? 'bg-sky-500/10 text-sky-300 border-sky-500/20 pl-3' 
+                                  ? 'bg-teal-400/10 text-teal-200 border-teal-400/20 pl-3'
                                   : 'bg-red-500/10 text-red-300 border-red-500/20'
                               }`}
                             >
@@ -449,17 +449,17 @@ export default function DashboardClient({ initialData }: { initialData: import("
               </button>
             </div>
 
-            <div className="backdrop-blur-2xl border border-sky-500/12 rounded-[2.5rem] p-8 relative overflow-hidden group shadow-2xl shadow-black/30" style={{background: 'rgba(14,165,233,0.05)'}}>
-              <div className="absolute -top-12 -right-12 w-32 h-32 bg-sky-500/5 blur-3xl rounded-full" />
+            <div className="backdrop-blur-2xl border border-teal-400/12 rounded-[2.5rem] p-8 relative overflow-hidden group shadow-2xl shadow-black/30" style={{background: 'rgba(14,165,233,0.05)'}}>
+              <div className="absolute -top-12 -right-12 w-32 h-32 bg-teal-400/5 blur-3xl rounded-full" />
               
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-2xl bg-sky-100 flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-primary" />
+                  <Shield className="w-5 h-5 text-accent" />
                 </div>
-                <h4 className="font-bold text-sm tracking-tight text-sky-300">Public emergency profile</h4>
+                <h4 className="font-bold text-sm tracking-tight text-teal-200">Public emergency profile</h4>
               </div>
 
-              <p className="text-[11px] text-sky-300/70 font-medium leading-relaxed mb-6 italic opacity-90">
+              <p className="text-[11px] text-teal-200/70 font-medium leading-relaxed mb-6 italic opacity-90">
                 This is the live profile that first responders will see when scanning your digital identity card.
               </p>
 
@@ -467,7 +467,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                 <button 
                   onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`, '_blank', 'noopener,noreferrer')}
                   disabled={isProfileIncomplete}
-                  className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-all flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-sky-600 cursor-pointer'}`}
+                  className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-all flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-teal-800 cursor-pointer'}`}
                 >
                   Preview public profile <ExternalLink className="w-4 h-4" />
                 </button>

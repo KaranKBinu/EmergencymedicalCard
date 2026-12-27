@@ -13,7 +13,7 @@ export default function PrivacyPage() {
           >
             <ArrowLeft className="w-4 h-4" /> Back to Home
           </Link>
-          <span className="font-black font-outfit tracking-tight text-lg text-white">
+          <span className="font-black font-heading tracking-tight text-lg text-white">
             Pulse<span className="text-sky-400">ID</span>
           </span>
         </div>
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-black uppercase tracking-wider text-amber-400">
             <AlertTriangle className="w-3.5 h-3.5" /> Legal & Privacy Agreement
           </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight font-outfit">
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight font-heading">
             Privacy Policy & <br />
             <span className="text-sky-400">Terms of Service</span>
           </h1>
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         <div className="p-6 rounded-3xl border border-red-500/30 bg-red-950/20 backdrop-blur-md space-y-4">
           <div className="flex items-center gap-3 text-red-400">
             <AlertTriangle className="w-6 h-6 shrink-0" />
-            <h2 className="text-lg font-black uppercase tracking-wider font-outfit">Important Liability Disclaimer</h2>
+            <h2 className="text-lg font-black uppercase tracking-wider font-heading">Important Liability Disclaimer</h2>
           </div>
           <p className="text-red-200/80 text-sm leading-relaxed font-semibold">
             By generating and sharing your QR code, you acknowledge that any medical records or profile details you select as &quot;Public&quot; will be accessible to anyone who scans your card. PulseID acts strictly as a secure hosting service and does not filter, verify, or restrict who scans your public QR endpoints. 
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
           
           {/* Section 1 */}
           <section className="space-y-3">
-            <h3 className="text-xl font-bold font-outfit text-white flex items-center gap-2">
+            <h3 className="text-xl font-bold font-heading text-white flex items-center gap-2">
               <Globe className="w-5 h-5 text-sky-400" /> 1. Public Data Consent
             </h3>
             <p>
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
 
           {/* Section 2 */}
           <section className="space-y-3">
-            <h3 className="text-xl font-bold font-outfit text-white flex items-center gap-2">
+            <h3 className="text-xl font-bold font-heading text-white flex items-center gap-2">
               <Lock className="w-5 h-5 text-emerald-400" /> 2. Security and Encryption
             </h3>
             <p>
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
 
           {/* Section 3 */}
           <section className="space-y-3">
-            <h3 className="text-xl font-bold font-outfit text-white flex items-center gap-2">
+            <h3 className="text-xl font-bold font-heading text-white flex items-center gap-2">
               <Eye className="w-5 h-5 text-teal-400" /> 3. Data We Collect
             </h3>
             <p>
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
 
           {/* Section 4 */}
           <section className="space-y-3">
-            <h3 className="text-xl font-bold font-outfit text-white flex items-center gap-2">
+            <h3 className="text-xl font-bold font-heading text-white flex items-center gap-2">
               <Shield className="w-5 h-5 text-sky-400" /> 4. User Responsibilities
             </h3>
             <p>

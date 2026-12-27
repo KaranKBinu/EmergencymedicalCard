@@ -1,31 +1,28 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--type-body), system-ui, sans-serif;
+  --font-heading: var(--type-heading), system-ui, sans-serif;
+}
+
 @theme {
-  /* Core Colors */
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  
-  --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
-  
-  --color-primary: #0ea5e9;
+  --color-background: #101c2c;
+  --color-foreground: #f1f6fb;
+  --color-card: #17283a;
+  --color-card-foreground: #f1f6fb;
+  --color-primary: #0a7668;
   --color-primary-foreground: #ffffff;
-  
-  --color-secondary: #f1f5f9;
-  --color-secondary-foreground: #0f172a;
-  
-  --color-muted: #f8fafc;
-  --color-muted-foreground: #64748b;
-  
-  --color-accent: #0d9488;
-  --color-accent-foreground: #ffffff;
-  
-  --color-destructive: #ef4444;
+  --color-secondary: #1d3247;
+  --color-secondary-foreground: #f1f6fb;
+  --color-muted: #1a2b3e;
+  --color-muted-foreground: #b2c2d3;
+  --color-accent: #73e0ca;
+  --color-accent-foreground: #102436;
+  --color-destructive: #be344d;
   --color-destructive-foreground: #ffffff;
-  
-  --color-border: #e2e8f0;
-  --color-input: #f1f5f9;
-  --color-ring: #0ea5e9;
+  --color-border: #34495e;
+  --color-input: #182a3b;
+  --color-ring: #73e0ca;
 
   /* Custom Radius */
   --radius-xl: 0.75rem;
@@ -39,8 +36,12 @@
   }
   body {
     @apply antialiased;
-    background-color: #0a1628;
-    color: #ffffff;
+    background: radial-gradient(ellipse at 90% 0%, #18404a 0%, transparent 32rem),
+                var(--color-background);
+    color: var(--color-foreground);
+    color-scheme: dark;
+    margin: 0;
+    min-height: 100dvh;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
@@ -54,8 +55,7 @@
 }
 
 @utility glass-dark {
-  background-color: rgb(15 23 42 / 0.85);
-  backdrop-filter: blur(24px);
+  background-color: var(--color-card);
   border: 1px solid rgb(255 255 255 / 0.1);
 }
 
@@ -129,6 +129,31 @@
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #67e8f9;
+  outline: 2px solid var(--color-ring);
   outline-offset: 3px;
+}
+
+
+.app-shell {
+  position: relative;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.site-header {
+  top: env(safe-area-inset-top);
+  background: var(--color-background);
+}
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"], [type="radio"]), textarea, select {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.animate-ping, .animate-pulse) {
+    animation: none;
+  }
 }

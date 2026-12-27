@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Phone, Droplets, User, Activity, Scale, Ruler, Info, Calendar, Mars, Venus, Transgender } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef } from "react";
@@ -26,7 +26,7 @@ interface EmergencyData {
 }
 
 /* ── Card visual constants ── */
-const CARD_BG = 'linear-gradient(135deg, #040814 0%, #091026 40%, #130a21 80%, #1f0b20 100%)';
+const CARD_BG = 'linear-gradient(145deg, #101c2c, #16384a)';
 const CARD_SHADOW = 'none';
 
 /** Ambient glow layers inside the card */
@@ -307,15 +307,12 @@ function BackContent({ data }: { data: EmergencyData }) {
  ══════════════════════════════════════════════ */
 export default function EmergencyCard({ data, forcedSide, priority = false, disableResponsive = false, innerRef }: { data: EmergencyData; forcedSide?: 'front' | 'back'; priority?: boolean; disableResponsive?: boolean; innerRef?: React.RefObject<HTMLDivElement | null> }) {
   const [isFlipped, setIsFlipped]   = useState(false);
-  const [isHovered, setIsHovered]   = useState(false);
   const currentFlipped              = forcedSide ? (forcedSide === 'back') : isFlipped;
   const [isMounted, setIsMounted] = useState(false);
   const [measuredScale, setScale]           = useState(1);
-  const [mobileLayout, setIsMobile]     = useState(false);
   const containerRef                = useRef<HTMLDivElement>(null);
 
   const scale = disableResponsive ? 1 : measuredScale;
-  const isMobile = !disableResponsive && mobileLayout;
   const publicUrl = isMounted && typeof window !== "undefined"
     ? `${window.location.origin}/v/${encodeURIComponent(data.publicId || 'sample-id')}`
     : "";
@@ -327,50 +324,32 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
       return () => cancelAnimationFrame(mount);
     }
 
-    const resize = () => {
-      if (!containerRef.current) return;
-      const w = containerRef.current.offsetWidth;
-      const mob = window.innerWidth < 640;
-      setIsMobile(mob);
-      setScale(mob ? Math.min(1.1, (w - 32) / 304) : Math.min(1, w / 480));
-    };
-
-    const frame = requestAnimationFrame(resize);
-    window.addEventListener('resize', resize);
-    
-    let th: NodeJS.Timeout | undefined;
-    let th2: NodeJS.Timeout | undefined;
-
-    if (window.innerWidth < 640) {
-      th  = setTimeout(() => setIsHovered(true),  3500);
-      th2 = setTimeout(() => setIsHovered(false), 8500);
-    }
+    const container = containerRef.current;
+    const observer = new ResizeObserver(([entry]) => {
+      setScale(Math.min(1, entry.contentRect.width / 480));
+    });
+    if (container) observer.observe(container);
 
     return () => {
       cancelAnimationFrame(mount);
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', resize);
-      if (th) clearTimeout(th);
-      if (th2) clearTimeout(th2);
+      observer.disconnect();
     };
-  }, [data.publicId, disableResponsive]);
+  }, [disableResponsive]);
 
-  const wrapperStyle = (extra?: React.CSSProperties): React.CSSProperties => ({
-    transform: `scale(${scale}) ${isMobile ? 'rotate(90deg)' : ''}`,
-    marginBottom: isMobile ? `${(480 * scale - 304 * scale) / 2 + 10}px` : `-${304 * (1 - scale)}px`,
-    marginTop:    isMobile ? `${(480 * scale - 304 * scale) / 2 + 10}px` : '0px',
+  const wrapperStyle: React.CSSProperties = {
+    transform: `scale(${scale})`,
+    marginBottom: -304 * (1 - scale),
     boxShadow: CARD_SHADOW,
-    ...extra,
-  });
+  };
 
   /* ── Static (forcedSide) ── */
   if (forcedSide) {
     return (
-      <div ref={containerRef} className="flex flex-col items-center justify-center min-h-[320px] sm:min-h-[350px] py-4 w-full overflow-x-hidden relative">
+      <div ref={containerRef} className="relative flex w-full flex-col items-center py-2 overflow-hidden">
         <div
           ref={innerRef}
-          className={`relative w-[480px] h-[304px] rounded-[2rem] ${isMobile ? 'origin-center' : 'origin-top'}`}
-          style={wrapperStyle()}
+          className="relative w-[480px] h-[304px] rounded-[2rem] origin-top shrink-0"
+          style={wrapperStyle}
         >
           <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
             <CardGlows />
@@ -386,24 +365,10 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
 
   /* ── Interactive flip ── */
   return (
-    <div ref={containerRef} className="flex flex-col items-center justify-center min-h-[320px] sm:min-h-[350px] py-4 w-full overflow-x-hidden relative">
-      <AnimatePresence>
-        {isHovered && !isMobile && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.9, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
-            exit={{ opacity: 0, y: 10, scale: 0.9, x: "-50%" }}
-            className="absolute -top-14 left-1/2 px-4 py-2 bg-slate-950/80 backdrop-blur-md border border-cyan-500/20 rounded-2xl text-[10px] font-black uppercase tracking-widest text-cyan-400 z-[100] shadow-xl pointer-events-none flex items-center gap-2 whitespace-nowrap"
-          >
-            <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            Click to flip card
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+    <div ref={containerRef} className="relative flex w-full flex-col items-center py-2 overflow-hidden">
       <div
-        className={`relative w-[480px] h-[304px] cursor-pointer perspective-1000 rounded-[2rem] ${isMobile ? 'origin-center' : 'origin-top'}`}
-        style={wrapperStyle()}
+        className="relative w-[480px] h-[304px] cursor-pointer perspective-1000 rounded-[2rem] origin-top shrink-0 focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-accent"
+        style={wrapperStyle}
         role="button"
         tabIndex={0}
         aria-label={currentFlipped ? "Show front of emergency card" : "Show back of emergency card"}
@@ -414,8 +379,6 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
             setIsFlipped(value => !value);
           }
         }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
       >
         <motion.div
           className="relative w-full h-full preserve-3d"
@@ -439,20 +402,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           </div>
         </motion.div>
       </div>
-
-      <AnimatePresence>
-        {isHovered && isMobile && (
-          <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.9 }}
-            className="px-4 py-2 bg-slate-950/80 backdrop-blur-md border border-cyan-500/20 rounded-2xl text-[10px] font-black uppercase tracking-widest text-cyan-400 z-[100] shadow-xl pointer-events-none flex items-center gap-2 whitespace-nowrap mt-4"
-          >
-            <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            Tap to flip card
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <p aria-hidden="true" className="mt-2 text-sm text-muted-foreground">Tap or press Enter to flip</p>
     </div>
   );
 }

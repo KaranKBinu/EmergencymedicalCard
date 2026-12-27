@@ -392,35 +392,31 @@ export default function RegisterForm() {
   );
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center p-4 md:p-6 bg-transparent relative overflow-hidden">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-start sm:justify-center gap-4 p-4 sm:p-6 sm:pt-20 bg-transparent relative overflow-hidden">
       {/* Back to Home Button */}
       <Link
         href="/"
-        className="absolute top-6 left-6 flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all shadow-sm backdrop-blur-sm z-50"
+        className="self-start sm:absolute sm:top-5 sm:left-6 flex min-h-11 items-center gap-2 px-4 py-2 text-xs font-semibold text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all shadow-sm backdrop-blur-sm z-50"
       >
         <Home className="w-3.5 h-3.5" />
         <span>Back to Home</span>
       </Link>
 
-      {/* Dynamic Background */}
-      <div className="absolute top-[-5%] right-[-5%] w-[300px] md:w-[500px] h-[300px] md:h-[500px] bg-primary/10 blur-[80px] md:blur-[120px] rounded-full -z-10 animate-pulse" />
-      <div className="absolute bottom-[-5%] left-[-5%] w-[250px] md:w-[450px] h-[250px] md:h-[450px] bg-accent/5 blur-[80px] md:blur-[120px] rounded-full -z-10" />
-
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`w-full ${step === 3 ? "max-w-2xl" : "max-w-lg"} glass-dark p-6 md:p-10 rounded-[2.5rem] shadow-2xl transition-all duration-500`}
+        className={`w-full ${step === 3 ? "max-w-2xl" : "max-w-lg"} glass-dark p-4 sm:p-7 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-2xl transition-all duration-500`}
       >
-        <div className="text-center mb-8">
+        <div className="text-center mb-5 sm:mb-8">
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4 border border-primary/20 shadow-sm"
           >
-            <Activity className="w-7 h-7 text-primary" />
+            <Activity className="w-7 h-7 text-accent" />
           </motion.div>
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-primary">Registration Portal</span>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mt-2 font-outfit">Create PulseID</h1>
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-accent">Registration Portal</span>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mt-2 font-heading">Create PulseID</h1>
 
           {/* Progress Indicator */}
           <div className="flex items-center justify-center gap-2 mt-6">
@@ -521,7 +517,7 @@ export default function RegisterForm() {
                   </InputGroup>
                   {errors.fullName && <p className="text-xs text-red-400 mt-1 font-semibold pl-1">{errors.fullName}</p>}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <InputGroup icon={<Calendar className="w-5 h-5" />} label="Birth Date" id="dob" required>
                       <input id="dob" type="date" name="dob" value={formData.dob} onChange={handleChange} onBlur={handleBlur} className="input-field text-white placeholder:text-slate-500 [color-scheme:dark]" required />
@@ -562,7 +558,7 @@ export default function RegisterForm() {
                                   }
                                 }}
                                 className={`w-full px-4 py-3 text-left text-sm rounded-xl border transition-all duration-150 flex items-center justify-between ${formData.gender === g
-                                  ? "border-primary/60 text-primary bg-primary/5"
+                                  ? "border-primary/60 text-accent bg-primary/5"
                                   : "border-white/8 text-slate-300 hover:border-white/20 hover:text-white hover:bg-white/5"
                                   }`}
                               >
@@ -601,10 +597,10 @@ export default function RegisterForm() {
                     />
                     {uploading ? (
                       <div className="flex flex-col items-center gap-2">
-                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary relative overflow-hidden animate-pulse">
+                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-accent relative overflow-hidden animate-pulse">
                           <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                         </div>
-                        <span className="text-xs text-primary font-bold uppercase tracking-wider animate-pulse">Uploading Image...</span>
+                        <span className="text-xs text-accent font-bold uppercase tracking-wider animate-pulse">Uploading Image...</span>
                       </div>
                     ) : formData.photoUrl ? (
                       <div className="flex flex-col items-center gap-3">
@@ -675,7 +671,7 @@ export default function RegisterForm() {
                                   setIsBloodGroupOpen(false);
                                 }}
                                 className={`py-2.5 text-center text-xs font-bold rounded-xl border transition-all duration-150 ${formData.bloodGroup === bg
-                                  ? "border-primary/60 text-primary bg-primary/5"
+                                  ? "border-primary/60 text-accent bg-primary/5"
                                   : "border-white/8 text-slate-400 hover:border-white/20 hover:text-white"
                                   } ${bg === "Oh (Bombay)" || bg === "Unknown" ? "col-span-2" : ""}`}
                               >
@@ -692,9 +688,9 @@ export default function RegisterForm() {
                       <div className="relative flex items-center w-full">
                         <input id="height" type="text" name="height" value={formData.height} onChange={handleChange} onBlur={handleBlur} className="input-field text-white placeholder:text-slate-500 pr-16" placeholder={unitSystem === "metric" ? "180 cm" : "5'11\""} />
                         <button type="button" onClick={() => setUnitSystem(unitSystem === "metric" ? "imperial" : "metric")} className="absolute right-0 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors focus:outline-none">
-                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "metric" ? "text-primary" : "text-slate-500"}`}>cm</span>
+                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "metric" ? "text-accent" : "text-slate-500"}`}>cm</span>
                           <div className="w-[1px] h-2.5 bg-white/10" />
-                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "imperial" ? "text-primary" : "text-slate-500"}`}>ft</span>
+                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "imperial" ? "text-accent" : "text-slate-500"}`}>ft</span>
                         </button>
                       </div>
                     </InputGroup>
@@ -705,9 +701,9 @@ export default function RegisterForm() {
                       <div className="relative flex items-center w-full">
                         <input id="weight" type="text" name="weight" value={formData.weight} onChange={handleChange} onBlur={handleBlur} className="input-field text-white placeholder:text-slate-500 pr-16" placeholder={unitSystem === "metric" ? "75 kg" : "165 lbs"} />
                         <button type="button" onClick={() => setUnitSystem(unitSystem === "metric" ? "imperial" : "metric")} className="absolute right-0 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors focus:outline-none">
-                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "metric" ? "text-primary" : "text-slate-500"}`}>kg</span>
+                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "metric" ? "text-accent" : "text-slate-500"}`}>kg</span>
                           <div className="w-[1px] h-2.5 bg-white/10" />
-                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "imperial" ? "text-primary" : "text-slate-500"}`}>lbs</span>
+                          <span className={`text-[9px] font-bold uppercase tracking-wider ${unitSystem === "imperial" ? "text-accent" : "text-slate-500"}`}>lbs</span>
                         </button>
                       </div>
                     </InputGroup>
@@ -722,7 +718,7 @@ export default function RegisterForm() {
                           const isMed = a.startsWith('💊 ');
                           const displayName = isMed ? a.replace('💊 ', '') : a;
                           return (
-                            <span key={i} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${isMed ? 'bg-sky-500/10 text-sky-300 border-sky-500/20' : 'bg-red-500/10 text-red-300 border-red-500/20'}`}>
+                            <span key={i} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${isMed ? 'bg-teal-400/10 text-teal-200 border-teal-400/20' : 'bg-red-500/10 text-red-300 border-red-500/20'}`}>
                               {isMed && <Pill className="w-3 h-3" />}
                               {displayName}
                               <button type="button" onClick={() => removeArrayItem('allergies', i)} className="ml-1 hover:scale-110 transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
@@ -848,7 +844,7 @@ export default function RegisterForm() {
                             <div className="overflow-y-auto max-h-40 flex flex-col gap-0.5">
                               {countries.length === 0 ? (
                                 <div className="flex items-center justify-center py-6 text-xs text-slate-400 gap-2">
-                                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                  <Loader2 className="w-4 h-4 animate-spin text-accent" />
                                   <span>Loading countries...</span>
                                 </div>
                               ) : filteredCountries.length > 0 ? (
@@ -862,7 +858,7 @@ export default function RegisterForm() {
                                       setCountrySearch("");
                                     }}
                                     className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-left text-xs rounded-xl transition-all ${selectedCountry?.code === c.code
-                                      ? "bg-primary/20 text-primary font-bold"
+                                      ? "bg-primary/20 text-accent font-bold"
                                       : "text-slate-300 hover:bg-white/5"
                                       }`}
                                   >
@@ -901,7 +897,7 @@ export default function RegisterForm() {
                   <motion.button
                     whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}
                     type="submit" disabled={loading}
-                    className="flex-[2] py-4 bg-primary text-white rounded-2xl font-bold disabled:opacity-50 shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2"
+                    className="flex-[2] py-4 bg-primary text-white rounded-2xl font-bold disabled:opacity-50 shadow-lg shadow-teal-400/20 flex items-center justify-center gap-2"
                   >
                     {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><CheckCircle2 className="w-4 h-4" /> Finish Setup</>}
                   </motion.button>

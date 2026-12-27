@@ -243,7 +243,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             if (activePreview) setActivePreview(null);
             else if (!loading) closeEditor();
           }}
-          className="fixed inset-0 m-auto bg-transparent p-0 w-full h-dvh max-w-none max-h-none sm:w-[95vw] sm:max-w-7xl sm:h-[90dvh] backdrop:bg-slate-950/85 text-white"
+          className="fixed inset-0 m-auto bg-transparent p-0 w-full h-dvh max-w-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:p-0 max-h-none sm:w-[95vw] sm:max-w-7xl sm:h-[90dvh] backdrop:bg-slate-950/85 text-white"
         >
           <motion.div 
             initial={{ opacity: 0, scale: 0.98, y: 10 }}
@@ -251,7 +251,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             exit={{ opacity: 0, scale: 0.98, y: 10 }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
             className="relative w-full h-full sm:h-full sm:w-full sm:max-w-7xl border-0 sm:border-2 border-cyan-500/25 rounded-none sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col z-10"
-            style={{ background: 'linear-gradient(135deg, #040814 0%, #091026 40%, #130a21 80%, #1f0b20 100%)' }}
+            style={{ background: 'linear-gradient(145deg, #101c2c, #152b3e)' }}
           >
             {/* Cybernetic Medical Grid */}
             <div className="absolute inset-0 pointer-events-none opacity-[0.02]"
@@ -283,7 +283,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
                   <Activity className="w-4 h-4 text-cyan-400 animate-pulse" />
                 </div>
                 <div className="min-w-0">
-                  <h2 id="edit-profile-heading" className="text-lg sm:text-2xl font-black font-outfit tracking-tight text-white leading-tight truncate">
+                  <h2 id="edit-profile-heading" className="text-lg sm:text-2xl font-black font-heading tracking-tight text-white leading-tight truncate">
                     Edit Medical Record
                   </h2>
                   <p className="text-slate-400 text-[9px] sm:text-xs font-medium opacity-80 truncate">Update what appears on your emergency card and profile.</p>
@@ -291,14 +291,14 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
               </div>
             </div>
 
-            <div className="p-6 sm:p-10 overflow-y-auto flex-1 custom-scrollbar space-y-10 relative z-10">
+            <div className="p-4 sm:p-10 overflow-y-auto flex-1 custom-scrollbar space-y-10 relative z-10">
               <form id="edit-profile-form" onSubmit={handleSubmit} className="space-y-12">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
               {/* Basic Info (Left) */}
               <div className="lg:col-span-2 space-y-8 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-3 px-1 border-l-2 border-cyan-500/50 pl-4 mb-6">
-                    <h3 className="text-xs font-black font-outfit uppercase tracking-[0.3em] text-slate-200">Identity & Vitals</h3>
+                    <h3 className="text-xs font-black font-heading uppercase tracking-[0.3em] text-slate-200">Identity & Vitals</h3>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="space-y-2">
@@ -416,7 +416,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             {/* Emergency Contact */}
             <section className="space-y-8">
               <div className="flex items-center gap-3 px-1 border-l-2 border-cyan-500/50 pl-4">
-                <h3 className="text-xs font-black font-outfit uppercase tracking-[0.3em] text-slate-200">Emergency Contact</h3>
+                <h3 className="text-xs font-black font-heading uppercase tracking-[0.3em] text-slate-200">Emergency Contact</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
@@ -465,7 +465,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             {/* Medical Data */}
             <section className="space-y-8">
               <div className="flex items-center gap-3 px-1 border-l-2 border-cyan-500/50 pl-4">
-                <h3 className="text-xs font-black font-outfit uppercase tracking-[0.3em] text-slate-200">Critical Medical Data</h3>
+                <h3 className="text-xs font-black font-heading uppercase tracking-[0.3em] text-slate-200">Critical Medical Data</h3>
               </div>
               
               <div className="space-y-4">
@@ -605,7 +605,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             </section>
             <section className="space-y-8">
               <div className="flex items-center gap-3 px-1 border-l-2 border-cyan-500/50 pl-4">
-                <h3 className="text-xs font-black font-outfit uppercase tracking-[0.3em] text-slate-200">Measurements</h3>
+                <h3 className="text-xs font-black font-heading uppercase tracking-[0.3em] text-slate-200">Measurements</h3>
               </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -666,7 +666,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             {/* Medical History Section */}
             <section className="space-y-8 pt-10 border-t border-white/10">
               <div className="flex items-center gap-3 px-1 border-l-2 border-cyan-500/50 pl-4">
-                <h3 className="text-xs font-black font-outfit uppercase tracking-[0.3em] text-slate-200">Medical History Archive</h3>
+                <h3 className="text-xs font-black font-heading uppercase tracking-[0.3em] text-slate-200">Medical History Archive</h3>
               </div>
               
               <p className="text-sm text-slate-300">Medical history text appears on your public profile. Attached files are available from your dashboard.</p>
@@ -816,7 +816,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
                   <button 
                     type="button" 
                     onClick={addHistoryItem}
-                    className="flex-1 py-4 bg-cyan-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-3 cursor-pointer shadow-[0_10px_30px_-10px_rgba(6,182,212,0.3)] hover:bg-cyan-600 border border-cyan-500/30"
+                    className="flex-1 py-4 bg-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-3 cursor-pointer shadow-[0_10px_30px_-10px_rgba(6,182,212,0.3)] hover:bg-cyan-600 border border-cyan-500/30"
                   >
                     {editingHistoryIndex !== null ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
                     {editingHistoryIndex !== null ? "Update History Item" : "Add to Medical Archive"}
@@ -891,7 +891,7 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             type="submit"
             form="edit-profile-form"
             disabled={loading || isUploading}
-            className="w-full sm:w-auto bg-cyan-500 text-white rounded-2xl px-8 py-3.5 sm:py-4 font-black uppercase tracking-wider transition-all hover:bg-cyan-600 flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer text-xs sm:text-sm shadow-xl shadow-cyan-500/20 border border-cyan-500/30 hover:scale-[1.02]"
+            className="w-full sm:w-auto bg-primary text-white rounded-2xl px-8 py-3.5 sm:py-4 font-black uppercase tracking-wider transition-all hover:bg-cyan-600 flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer text-xs sm:text-sm shadow-xl shadow-cyan-500/20 border border-cyan-500/30 hover:scale-[1.02]"
           >
             {loading ? <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <Save className="w-5 h-5" />}
             {loading ? "Saving…" : "Save changes"}
