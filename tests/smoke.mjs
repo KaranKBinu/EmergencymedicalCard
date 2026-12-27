@@ -99,15 +99,21 @@ assert.match(document.url, /^\/api\/attachments\/[0-9a-f-]+\.pdf$/);
 const owned = await visit(document.url, 200);
 assert.equal(owned.headers.get("cache-control"), "private, no-store");
 assert.equal(await owned.text(), pdf);
+const publicDocument = "/api/public-attachments/" + document.url.split("/").at(-1) + "?profile=" + encodeURIComponent(email);
+await visit(publicDocument, 404);
 await patch({ history: [{
   title: "History with a document", date: "2020-01-01",
   files: [{ name: "Sample private document", url: document.url }],
 }] });
 const publicHistory = await (await visit(publicPage, 200)).text();
 assert.ok(publicHistory.includes("History with a document"));
-assert.ok(!publicHistory.includes(document.url) && !publicHistory.includes("Sample private document"));
+assert.ok(publicHistory.includes("Sample private document"));
+assert.ok(publicHistory.includes(publicDocument.replaceAll("&", "&amp;")));
+assert.ok(!publicHistory.includes(document.url));
 cookies.clear();
 await visit(document.url, 401);
+assert.equal(await (await visit(publicDocument, 200)).text(), pdf);
+await visit(publicDocument.replace(encodeURIComponent(email), encodeURIComponent("not-the-owner@example.test")), 404);
 
 const other = { ...profile, email: "other-" + crypto.randomUUID() + "@example.test" };
 assert.match(await register(other), /"success":true/);
@@ -117,6 +123,7 @@ await visit("/api/auth/callback/credentials", 200, {
   body: new URLSearchParams({ email: other.email, password: other.password, csrfToken: otherCsrf }),
 });
 await visit(document.url, 404);
+assert.equal(await (await visit(publicDocument, 200)).text(), pdf);
 const form = new FormData();
 form.set("file", new File([pdf], "note.pdf", { type: "application/pdf" }));
 const attachment = await (await visit(path + "/upload", 200, { method: "POST", body: form })).json();

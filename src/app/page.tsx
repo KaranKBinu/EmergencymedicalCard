@@ -79,8 +79,8 @@ export default async function Home() {
             />
             <FeatureCard 
               icon={<Shield className="w-6 h-6 text-indigo-400" />}
-              title="Private document storage"
-              description="Your emergency profile is public. New medical history attachments are visible from your own dashboard."
+              title="Medical documents at hand"
+              description="Add documents to your medical history so they can be previewed from your public emergency profile."
             />
             <FeatureCard 
               icon={<QrCode className="w-6 h-6 text-white/70" />}

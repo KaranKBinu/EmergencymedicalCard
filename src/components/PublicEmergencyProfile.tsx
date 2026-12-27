@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import PublicDocumentPreview from "@/components/PublicDocumentPreview";
 import {
   Phone, AlertCircle, Info, Activity, User, MapPin, Calendar,
   Pill,
@@ -19,7 +20,7 @@ interface PublicMedicalRecord {
   address?: string;
   dob?: string;
   gender?: string;
-  history: Omit<import("@/lib/profile").DashboardData["history"][number], "files">[];
+  history: import("@/lib/profile").DashboardData["history"];
 }
 
 const glass = { background: "var(--color-card)" };
@@ -30,7 +31,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
   return (
 
     <div
-      className="min-h-screen text-white font-sans"
+      className="min-h-screen bg-background text-foreground font-sans"
     >
       {/* ─────────────────────────────────────────────
           DESKTOP LAYOUT: two-column grid
@@ -64,7 +65,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
 
               {/* Name */}
               <div className="space-y-1.5">
-                <h1 className="text-xl lg:text-2xl font-black tracking-tight text-white leading-tight">
+                <h1 className="font-heading text-xl lg:text-2xl font-extrabold tracking-tight text-white leading-tight">
                   {data.fullName}
                 </h1>
                 <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -120,7 +121,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
             {/* PulseID badge */}
             <div className="flex items-center gap-2 justify-center pt-1">
               <Shield className="w-3 h-3 text-white/15" />
-              <p className="text-[9px] text-white/18 font-bold uppercase tracking-widest">PulseID · Verified Emergency Profile</p>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">PulseID · Emergency Profile</p>
             </div>
           </aside>
 
@@ -152,7 +153,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                             isMed ? 'border-indigo-400/20 text-indigo-200' : 'border-red-500/20 text-red-300'
                           }`}
                           style={{
-                            background: isMed ? 'rgba(14,165,233,0.08)' : 'rgba(239,68,68,0.08)',
+                            background: isMed ? 'rgba(168,184,255,0.10)' : 'rgba(239,68,68,0.08)',
                           }}
                         >
                           {displayName}
@@ -189,7 +190,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                     <div
                       key={m}
                       className="px-4 py-3 rounded-2xl border border-indigo-400/18 text-indigo-200 font-black text-sm text-center  transition-transform"
-                      style={{ background: 'rgba(14,165,233,0.07)' }}
+                      style={{ background: 'rgba(168,184,255,0.10)' }}
                     >
                       {m}
                     </div>
@@ -234,7 +235,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                   {data.history.map((item, idx: number) => (
                     <div
                       key={idx}
-                      className="rounded-[2rem] border border-white/7 p-5 lg:p-6 relative overflow-hidden group hover:border-indigo-400/18 transition-colors"
+                      className="rounded-[2rem] border border-white/7 p-5 lg:p-6 relative overflow-hidden group hover:border-accent/40 transition-colors"
                       style={glass}
                     >
 
@@ -242,11 +243,11 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div
                             className="w-8 h-8 shrink-0 rounded-xl border border-indigo-400/18 flex items-center justify-center"
-                            style={{ background: 'rgba(14,165,233,0.09)' }}
+                            style={{ background: 'rgba(168,184,255,0.12)' }}
                           >
                             <Activity className="w-4 h-4 text-accent" />
                           </div>
-                          <h4 className="font-extrabold text-white text-sm lg:text-base tracking-tight leading-tight">{item.title}</h4>
+                          <h4 className="font-heading font-extrabold text-white text-sm lg:text-base tracking-tight leading-tight">{item.title}</h4>
                         </div>
                         <span
                           className="text-[9px] font-black text-muted-foreground uppercase tracking-widest px-2.5 py-1 rounded-lg border border-white/7 shrink-0 whitespace-nowrap"
@@ -260,6 +261,15 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
                         <p className="text-sm text-white/45 leading-relaxed italic mb-3 pl-10 border-l border-white/8 ml-4">
                           {item.description}
                         </p>
+                      )}
+
+                      {item.files.length > 0 && (
+                        <div className="mt-4 space-y-2" aria-label={`Documents for ${item.title}`}>
+                          <p className="text-xs font-bold text-muted-foreground">Documents</p>
+                          {item.files.map((file, fileIndex) => (
+                            <PublicDocumentPreview key={`${file.url}-${fileIndex}`} name={file.name} url={file.url} />
+                          ))}
+                        </div>
                       )}
 
                     </div>
@@ -281,7 +291,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
           <Link
             href="/register"
             className="flex items-center justify-between p-4 rounded-2xl border border-indigo-400/30 hover:border-indigo-400/50  active:scale-95 transition-colors cursor-pointer group shadow-2xl shadow-black/40 w-full text-left"
-            style={{ background: "rgba(10,22,40,0.85)" }}
+            style={{ background: "var(--color-card)" }}
           >
             <div className="min-w-0 pr-3">
               <span className="text-[8px] uppercase font-black text-accent tracking-widest block mb-0.5">Get Protected</span>
@@ -330,7 +340,7 @@ function AlertCard({ label, variant }: { label: string, variant: 'destructive' |
         isDestructive ? 'border-red-500/18 text-red-300' : 'border-indigo-500/18 text-indigo-300'
       }`}
       style={{
-        background: isDestructive ? 'rgba(239,68,68,0.07)' : 'rgba(13,148,136,0.07)',
+        background: isDestructive ? 'rgba(239,68,68,0.07)' : 'rgba(168,184,255,0.10)',
       }}
     >
       {label}

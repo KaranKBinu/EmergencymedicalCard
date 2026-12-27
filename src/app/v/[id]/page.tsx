@@ -43,7 +43,15 @@ export default async function PublicViewPage({ params }: { params: Promise<{ id:
     medications: user.medicalNotes || undefined, // Map medicalNotes to medications for the component
     address: user.address || undefined,
     dob: user.dob || undefined,
-    history: readHistory(user.history).map(({ title, date, description }) => ({ title, date, description })),
+    history: readHistory(user.history).map(({ title, date, description, files }) => ({
+      title, date, description,
+      files: files.map(file => ({
+        ...file,
+        url: file.url.startsWith("/api/attachments/")
+          ? `/api/public-attachments/${file.url.split("/").at(-1)}?profile=${encodeURIComponent(user.email)}`
+          : file.url,
+      })),
+    })),
   };
 
   return <PublicEmergencyProfile data={medicalData} isLoggedIn={isLoggedIn} />;
