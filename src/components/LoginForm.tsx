@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Mail, Lock, ArrowRight, Activity, Home, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
 import { signIn } from "next-auth/react";
-import { motion } from "framer-motion";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -51,27 +50,21 @@ export default function LoginForm() {
       {/* Back to Home Button */}
       <Link
         href="/"
-        className="self-start sm:absolute sm:top-5 sm:left-6 flex min-h-11 items-center gap-2 px-4 py-2 text-xs font-semibold text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all shadow-sm backdrop-blur-sm z-50"
+        className="self-start sm:absolute sm:top-5 sm:left-6 flex min-h-11 items-center gap-2 px-4 py-2 text-xs font-semibold text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-colors shadow-sm z-50"
       >
         <Home className="w-3.5 h-3.5" />
         <span>Back to Home</span>
       </Link>
 
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+      <div
         className="w-full max-w-md glass-dark p-4 sm:p-7 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-2xl"
       >
         <div className="text-center mb-5 sm:mb-8">
-          <motion.div 
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+          <div
             className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4 border border-primary/20 shadow-sm"
           >
             <Activity className="w-7 h-7 text-accent" />
-          </motion.div>
+          </div>
           <span className="text-[10px] font-black uppercase tracking-[0.25em] text-accent">Clinical Portal</span>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mt-2 font-heading">Sign In to PulseID</h1>
           <p className="text-slate-400 text-sm mt-1.5 font-medium">Access your secure emergency medical profile.</p>
@@ -95,18 +88,16 @@ export default function LoginForm() {
                   className="w-full bg-transparent border-none outline-none text-base text-white placeholder:text-slate-500 pr-8"
                   placeholder="Enter Password" required 
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-0 text-slate-400 hover:text-white transition-colors focus:outline-none flex items-center justify-center h-full">
+                <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)} className="absolute right-0 text-slate-400 hover:text-white transition-colors focus:outline-none flex items-center justify-center min-w-11 h-full">
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
             </InputGroup>
           </div>
 
-          <motion.button 
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
+          <button
             type="submit" disabled={loading}
-            className="w-full py-4 bg-primary text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-teal-800 transition-all disabled:opacity-50 shadow-lg shadow-teal-400/20 mt-2"
+            className="w-full py-4 bg-primary text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-indigo-700 transition-colors disabled:opacity-50 shadow-lg shadow-indigo-400/20 mt-2"
           >
             {loading ? (
               <span className="flex items-center gap-2">
@@ -118,15 +109,15 @@ export default function LoginForm() {
                 Sign In <ArrowRight className="w-4 h-4" />
               </>
             )}
-          </motion.button>
+          </button>
         </form>
 
         <div className="mt-8 pt-6 border-t border-white/10 text-center">
           <p className="text-sm text-slate-400 font-medium">
-            Don&apos;t have an account? <Link href="/register" className="text-primary font-bold hover:underline underline-offset-4">Create PulseID</Link>
+            Don&apos;t have an account? <Link href="/register" className="text-accent font-bold hover:underline underline-offset-4">Create PulseID</Link>
           </p>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -135,7 +126,7 @@ function InputGroup({ icon, label, children, id }: { icon: React.ReactNode, labe
   return (
     <div className="space-y-2 text-left">
       <label htmlFor={id} className="text-[10px] uppercase font-bold text-slate-400 tracking-[0.15em] ml-1">{label}</label>
-      <div className="flex items-center gap-3.5 px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus-within:border-primary/50 focus-within:bg-white/10 transition-all duration-300">
+      <div className="flex items-center gap-3.5 px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus-within:border-primary/50 focus-within:bg-white/10 transition-colors duration-300">
         <div className="text-slate-400">
           {icon}
         </div>

@@ -397,7 +397,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-4xl bg-slate-900/90 border border-slate-800 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden flex flex-col min-h-[680px] transition-all relative">
+      <div className="w-full max-w-4xl bg-card border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col min-h-[680px] transition-colors relative">
         
         {/* Header Bar */}
         <div className="px-6 py-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-900/60">
@@ -461,7 +461,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
                   <button
                     onClick={handleLockNow}
                     title="Lock session now"
-                    className="px-3 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-medium text-xs rounded-xl border border-amber-500/30 transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-medium text-xs rounded-xl border border-amber-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     <span>Lock Now</span>
@@ -470,7 +470,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
                 <button
                   onClick={() => setShowLockModal(true)}
                   title="Password lock settings"
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound className="w-3.5 h-3.5 text-amber-400" />
                   <span>Passkey</span>
@@ -480,7 +480,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
               <button
                 onClick={() => setShowLockModal(true)}
                 title="Protect note with password"
-                className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5 text-blue-400" />
                 <span>Lock Note</span>
@@ -491,7 +491,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
             <button
               onClick={handleCopyLink}
               title="Copy link to this notepad"
-              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5 text-blue-400" />}
               <span>{copiedLink ? "Copied!" : "Share Link"}</span>
@@ -501,7 +501,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
             <button
               onClick={createNewRandomNote}
               title="Create a new private notepad"
-              className="px-3.5 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-medium text-xs rounded-xl border border-emerald-500/30 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-medium text-xs rounded-xl border border-emerald-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New</span>
@@ -511,7 +511,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
             <button
               onClick={handleManualSync}
               disabled={syncStatus === "syncing" || (isLocked && !isSessionUnlocked)}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white font-medium text-xs sm:text-sm rounded-xl shadow-md hover:shadow-blue-500/25 transition-all duration-200 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white font-medium text-xs sm:text-sm rounded-xl shadow-md hover:shadow-blue-500/25 transition-colors duration-200 flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <Cloud className="w-4 h-4" />
               <span>Sync</span>
@@ -582,7 +582,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
                         setUnlockError(null);
                       }}
                       placeholder="Enter password..."
-                      className="w-full px-4 py-3 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all font-mono"
+                      className="w-full px-4 py-3 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-colors font-mono"
                       autoFocus
                     />
                     <button
@@ -603,7 +603,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-medium text-sm rounded-xl shadow-lg hover:shadow-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-medium text-sm rounded-xl shadow-lg hover:shadow-amber-500/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Unlock className="w-4 h-4" />
                     <span>Unlock Note</span>
@@ -630,7 +630,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
                     Attached Files ({attachments.length})
                   </span>
 
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 hover:text-blue-300 text-xs font-medium border border-blue-500/20 transition-all">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 hover:text-blue-300 text-xs font-medium border border-blue-500/20 transition-colors">
                     {isUploading ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
@@ -655,7 +655,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
                       return (
                         <div
                           key={att.id}
-                          className="group flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-800/40 hover:bg-slate-800/80 border border-slate-800/80 transition-all"
+                          className="group flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-800/40 hover:bg-slate-800/80 border border-slate-800/80 transition-colors"
                         >
                           <div className="flex items-center gap-2.5 overflow-hidden">
                             {isImage ? (
@@ -731,7 +731,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
               onClick={handleCopyText}
               disabled={isLocked && !isSessionUnlocked}
               title="Copy text to clipboard"
-              className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white transition-all border border-slate-700/50 cursor-pointer disabled:opacity-40"
+              className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors border border-slate-700/50 cursor-pointer disabled:opacity-40"
             >
               {copiedText ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
             </button>
@@ -739,7 +739,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
               onClick={handleDownload}
               disabled={isLocked && !isSessionUnlocked}
               title="Download as .txt file"
-              className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white transition-all border border-slate-700/50 cursor-pointer disabled:opacity-40"
+              className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors border border-slate-700/50 cursor-pointer disabled:opacity-40"
             >
               <Download className="w-4 h-4" />
             </button>
@@ -747,7 +747,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
               onClick={handleClear}
               disabled={isLocked && !isSessionUnlocked}
               title="Clear notepad & attachments"
-              className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 transition-all border border-slate-700/50 hover:border-rose-800/50 cursor-pointer disabled:opacity-40"
+              className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 transition-colors border border-slate-700/50 hover:border-rose-800/50 cursor-pointer disabled:opacity-40"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -758,7 +758,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
 
       {/* Lock / Password Settings Modal */}
       {showLockModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
@@ -835,7 +835,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs rounded-xl shadow-lg hover:shadow-blue-500/20 transition-all cursor-pointer"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs rounded-xl shadow-lg hover:shadow-blue-500/20 transition-colors cursor-pointer"
                   >
                     Save Password
                   </button>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { Phone, Droplets, User, Activity, Scale, Ruler, Info, Calendar, Mars, Venus, Transgender } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef } from "react";
@@ -26,34 +25,8 @@ interface EmergencyData {
 }
 
 /* ── Card visual constants ── */
-const CARD_BG = 'linear-gradient(145deg, #101c2c, #16384a)';
+const CARD_BG = 'linear-gradient(145deg, #151e37, #203063)';
 const CARD_SHADOW = 'none';
-
-/** Ambient glow layers inside the card */
-function CardGlows() {
-  return (
-    <>
-      {/* Cybernetic Medical Grid */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
-        style={{
-          backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px)`,
-          backgroundSize: '16px 16px'
-        }} />
-      
-      {/* Top-right cyan bloom */}
-      <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full pointer-events-none filter blur-2xl"
-        style={{ background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%)' }} />
-      
-      {/* Bottom-left rose bloom */}
-      <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full pointer-events-none filter blur-2xl"
-        style={{ background: 'radial-gradient(circle, rgba(244,63,94,0.12) 0%, transparent 70%)' }} />
-
-      {/* Shimmer light streak */}
-      <div className="absolute inset-0 pointer-events-none"
-        style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 50%, rgba(255,255,255,0.02) 100%)' }} />
-    </>
-  );
-}
 
 const formatHeight = (h?: string) => {
   if (!h) return "—";
@@ -96,10 +69,10 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="relative flex items-center justify-center">
-            <Activity className="w-4 h-4 text-cyan-400 animate-pulse" />
-            <span className="absolute w-3 h-3 bg-cyan-400/30 rounded-full animate-ping" />
+            <Activity className="w-4 h-4 text-indigo-400 animate-pulse" />
+            <span className="absolute w-3 h-3 bg-indigo-400/30 rounded-full animate-ping" />
           </div>
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400 font-sans">Emergency Medical ID</span>
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400 font-sans">Emergency Medical ID</span>
         </div>
       </div>
 
@@ -107,7 +80,7 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
       <div className="flex items-stretch gap-4 my-0.5">
         {/* Photo with tech frame */}
         <div className="relative shrink-0">
-          <div className="w-[76px] h-[76px] rounded-2xl overflow-hidden border-2 border-cyan-500/25 bg-slate-900/50 flex items-center justify-center shadow-lg shadow-cyan-500/5">
+          <div className="w-[76px] h-[76px] rounded-2xl overflow-hidden border-2 border-indigo-500/25 bg-slate-900/50 flex items-center justify-center shadow-lg shadow-indigo-500/5">
             {data.photoUrl ? (
               <div className="relative w-full h-full">
                 {isImgLoading && (
@@ -130,7 +103,7 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
             )}
           </div>
           {data.gender && (
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-slate-950 border border-cyan-500/30 flex items-center justify-center backdrop-blur-md shadow-md">
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-slate-950 border border-indigo-500/30 flex items-center justify-center shadow-md">
               {data.gender.toUpperCase() === "MALE" && <Mars className="w-4 h-4 text-blue-300" aria-label="Male" />}
               {data.gender.toUpperCase() === "FEMALE" && <Venus className="w-4 h-4 text-pink-300" aria-label="Female" />}
               {data.gender.toUpperCase() === "OTHER" && <Transgender className="w-4 h-4 text-purple-300" aria-label="Other Gender" />}
@@ -146,7 +119,7 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
           <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
             {data.dob && (
               <div className="flex items-center gap-1 bg-white/5 border border-white/10 px-2 py-0.5 rounded-md">
-                <Calendar className="w-3 h-3 text-cyan-300 shrink-0" />
+                <Calendar className="w-3 h-3 text-indigo-300 shrink-0" />
                 <span className="text-[9px] font-semibold text-slate-300">{data.dob}</span>
               </div>
             )}
@@ -160,10 +133,10 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
 
         {/* QR Code Container */}
         <div className="shrink-0 self-center flex flex-col items-center gap-1.5">
-          <div className="p-1.5 bg-white rounded-2xl shadow-lg border border-cyan-500/10">
+          <div className="p-1.5 bg-white rounded-2xl shadow-lg border border-indigo-500/10">
             <QRCodeSVG value={publicUrl} size={62} level="H" />
           </div>
-          <span className="text-[7px] font-black uppercase tracking-[0.2em] text-cyan-400">Scan Profile</span>
+          <span className="text-[7px] font-black uppercase tracking-[0.2em] text-indigo-400">Scan Profile</span>
         </div>
       </div>
 
@@ -186,11 +159,11 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
         </div>
 
         <div className="flex flex-col gap-0.5 border-l border-white/5 pl-3">
-          <span className="text-[7.5px] uppercase tracking-wider text-cyan-300 font-extrabold">Conditions</span>
+          <span className="text-[7.5px] uppercase tracking-wider text-indigo-300 font-extrabold">Conditions</span>
           <div className="flex flex-wrap gap-1 max-h-[36px] overflow-y-auto pr-0.5 custom-scrollbar">
             {data.medicalConditions && data.medicalConditions.length > 0
               ? data.medicalConditions.slice(0, 4).map(c => (
-                  <span key={c} className="px-1.5 py-0.5 rounded-[4px] text-[7.5px] font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 truncate max-w-[85px]">{c}</span>
+                  <span key={c} className="px-1.5 py-0.5 rounded-[4px] text-[7.5px] font-bold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 truncate max-w-[85px]">{c}</span>
                 ))
               : <span className="text-[7.5px] text-slate-400 italic">None</span>
             }
@@ -224,7 +197,7 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
           <div className="flex flex-col justify-center gap-0.5">
             <span className="text-[7px] uppercase tracking-widest text-slate-400 font-bold">Height</span>
             <div className="flex items-center gap-1">
-              <Ruler className="w-3 h-3 text-cyan-400 shrink-0" />
+              <Ruler className="w-3 h-3 text-indigo-400 shrink-0" />
               <span className="text-xs font-bold text-white whitespace-nowrap">{formatHeight(data.height)}</span>
             </div>
           </div>
@@ -232,7 +205,7 @@ function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyDa
           <div className="flex flex-col justify-center gap-0.5">
             <span className="text-[7px] uppercase tracking-widest text-slate-400 font-bold">Weight</span>
             <div className="flex items-center gap-1">
-              <Scale className="w-3 h-3 text-cyan-400 shrink-0" />
+              <Scale className="w-3 h-3 text-indigo-400 shrink-0" />
               <span className="text-xs font-bold text-white whitespace-nowrap">{formatWeight(data.weight)}</span>
             </div>
           </div>
@@ -257,18 +230,18 @@ function BackContent({ data }: { data: EmergencyData }) {
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-cyan-400" />
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400">Medical History &amp; Medications</span>
+          <Activity className="w-4 h-4 text-indigo-400" />
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Medical History &amp; Medications</span>
         </div>
       </div>
 
       {/* ── Current Medications ── */}
       <div className="flex flex-col gap-1 my-1">
-        <span className="text-[8px] uppercase tracking-[0.15em] text-cyan-300 font-extrabold">Current Medications</span>
+        <span className="text-[8px] uppercase tracking-[0.15em] text-indigo-300 font-extrabold">Current Medications</span>
         <div className="flex flex-wrap gap-1 content-start max-h-[56px] overflow-y-auto pr-1 custom-scrollbar">
           {data.currentMedications && data.currentMedications.length > 0
             ? data.currentMedications.slice(0, 12).map(m => (
-                <span key={m} className="px-2 py-0.5 rounded-md text-[8px] font-bold border bg-cyan-500/10 text-cyan-300 border-cyan-500/25 shadow-sm">{m}</span>
+                <span key={m} className="px-2 py-0.5 rounded-md text-[8px] font-bold border bg-indigo-500/10 text-indigo-300 border-indigo-500/25 shadow-sm">{m}</span>
               ))
             : <span className="text-[9px] text-slate-400 italic">No medications recorded</span>
           }
@@ -281,8 +254,8 @@ function BackContent({ data }: { data: EmergencyData }) {
       {/* Notes / Meds */}
       <div className="flex-1 min-h-0 flex flex-col gap-1.5">
         <div className="flex items-center gap-1.5">
-          <Info className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="text-[8px] font-extrabold uppercase tracking-[0.15em] text-cyan-300">Notes &amp; Special Instructions</span>
+          <Info className="w-3.5 h-3.5 text-indigo-400" />
+          <span className="text-[8px] font-extrabold uppercase tracking-[0.15em] text-indigo-300">Notes &amp; Special Instructions</span>
         </div>
         <div className="flex-1 rounded-xl p-3 overflow-y-auto bg-slate-950/45 border border-white/5 custom-scrollbar">
           <p className={`leading-relaxed text-slate-300 font-medium ${
@@ -351,8 +324,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           className="relative w-[480px] h-[304px] rounded-[2rem] origin-top shrink-0"
           style={wrapperStyle}
         >
-          <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
-            <CardGlows />
+          <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-indigo-500/25 text-white" style={{ background: CARD_BG }}>
             {forcedSide === 'front'
               ? <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
               : <BackContent data={data} />
@@ -380,27 +352,24 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
           }
         }}
       >
-        <motion.div
-          className="relative w-full h-full preserve-3d"
-          animate={{ rotateY: currentFlipped ? 180 : 0 }}
-          transition={{ duration: 0.6, type: "spring", stiffness: 260, damping: 20 }}
+        <div
+          className="card-turn relative w-full h-full"
+          data-flipped={currentFlipped}
         >
           {/* FRONT */}
-          <div aria-hidden={currentFlipped} className="absolute inset-0 backface-hidden">
-            <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
-              <CardGlows />
+          <div aria-hidden={currentFlipped} className="card-face absolute inset-0">
+            <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-indigo-500/25 text-white" style={{ background: CARD_BG }}>
               <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
             </div>
           </div>
 
           {/* BACK */}
-          <div aria-hidden={!currentFlipped} className="absolute inset-0 rotate-y-180 backface-hidden">
-            <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-cyan-500/25 text-white" style={{ background: CARD_BG }}>
-              <CardGlows />
+          <div aria-hidden={!currentFlipped} className="card-face card-back absolute inset-0">
+            <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-indigo-500/25 text-white" style={{ background: CARD_BG }}>
               <BackContent data={data} />
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
       <p aria-hidden="true" className="mt-2 text-sm text-muted-foreground">Tap or press Enter to flip</p>
     </div>

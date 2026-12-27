@@ -1,17 +1,16 @@
 "use client";
-import { useMediaQuery } from "./useMediaQuery";
 
 import { useState, useEffect, useRef } from "react";
 import EmergencyCard from "@/components/EmergencyCard";
 import { Download, Share2, Edit3, Shield, LogOut, Droplets, Calendar, Phone, Activity, ChevronDown, FileText, Image as ImageIcon, ExternalLink } from "lucide-react";
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 import toast from "react-hot-toast";
 import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
+import { flushSync } from "react-dom";
 
 const EditRecordModal = dynamic(
   () => import("@/components/EditRecordModal"),
-  { ssr: false }
+  { ssr: false, loading: () => <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-xl border border-border bg-card px-4 py-3">Opening medical record…</div> }
 );
 
 export default function DashboardClient({ initialData }: { initialData: import("@/lib/profile").DashboardData }) {
@@ -19,6 +18,8 @@ export default function DashboardClient({ initialData }: { initialData: import("
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const exporting = useRef(false);
+  const [isExporting, setIsExporting] = useState(false);
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const missingFields = [
@@ -31,35 +32,6 @@ export default function DashboardClient({ initialData }: { initialData: import("
   ].filter(([, value]) => !value).map(([label]) => label);
   const isProfileIncomplete = missingFields.length > 0;
 
-  const isMobile = useMediaQuery("(pointer: coarse)") ?? true;
-
-  // 3D Tilt Hook Setup
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const mouseXSpring = useSpring(x, { stiffness: 150, damping: 20 });
-  const mouseYSpring = useSpring(y, { stiffness: 150, damping: 20 });
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
-  const shineOpacity = useTransform(mouseYSpring, [-0.5, 0.5], [0.2, 0]);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isMobile) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = (mouseX / width) - 0.5;
-    const yPct = (mouseY / height) - 0.5;
-    x.set(xPct);
-    y.set(yPct);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -67,120 +39,139 @@ export default function DashboardClient({ initialData }: { initialData: import("
       }
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
+  const withExportCards = async (capture: (front: HTMLDivElement, back: HTMLDivElement) => Promise<void>) => {
+    if (exporting.current) return;
+    exporting.current = true;
+    try {
+      flushSync(() => setIsExporting(true));
+      // Let the export faces mount and render their QR code before capture.
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (!frontRef.current || !backRef.current) throw new Error("Card preview unavailable");
+      await capture(frontRef.current, backRef.current);
+    } finally {
+      exporting.current = false;
+      setIsExporting(false);
+    }
+  };
+
   const handleDownloadPNG = async () => {
+    if (exporting.current) return;
     const toastId = toast.loading("Generating high-resolution PNGs...");
     try {
-      if (!frontRef.current || !backRef.current) return;
+      await withExportCards(async (front, back) => {
       
-      const { toPng } = await import("html-to-image");
-      const frontDataUrl = await toPng(frontRef.current, { pixelRatio: 3 });
-      const backDataUrl = await toPng(backRef.current, { pixelRatio: 3 });
+        const { toPng } = await import("html-to-image");
+        const frontDataUrl = await toPng(front, { pixelRatio: 3 });
+        const backDataUrl = await toPng(back, { pixelRatio: 3 });
       
-      const download = (url: string, side: string) => {
-        const link = document.createElement('a');
-        link.download = `Emergency-Card-${side}-${initialData.fullName.replace(/\s+/g, '-')}.png`;
-        link.href = url;
-        link.click();
-      };
+        const download = (url: string, side: string) => {
+          const link = document.createElement('a');
+          link.download = `Emergency-Card-${side}-${initialData.fullName.replace(/\s+/g, '-')}.png`;
+          link.href = url;
+          link.click();
+        };
       
-      download(frontDataUrl, 'Front');
-      setTimeout(() => download(backDataUrl, 'Back'), 500);
+        download(frontDataUrl, 'Front');
+        setTimeout(() => download(backDataUrl, 'Back'), 500);
       
-      toast.success("PNGs downloaded!", { id: toastId });
-      setIsDownloadOpen(false);
+        toast.success("PNGs downloaded!", { id: toastId });
+        setIsDownloadOpen(false);
+      });
     } catch {
       toast.error("Failed to generate PNGs.", { id: toastId });
     }
   };
 
   const handleDownloadPDF = async () => {
+    if (exporting.current) return;
     const toastId = toast.loading("Preparing your PDF document...");
     try {
-      if (!frontRef.current || !backRef.current) return;
+      await withExportCards(async (front, back) => {
       
-      const { toPng } = await import("html-to-image");
-      const { jsPDF } = await import("jspdf");
+        const { toPng } = await import("html-to-image");
+        const { jsPDF } = await import("jspdf");
       
-      // Capture both sides
-      const frontImg = await toPng(frontRef.current, { pixelRatio: 2 });
-      const backImg = await toPng(backRef.current, { pixelRatio: 2 });
+        // Capture both sides
+        const frontImg = await toPng(front, { pixelRatio: 2 });
+        const backImg = await toPng(back, { pixelRatio: 2 });
       
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
       
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const cardWidth = 85.6; // Standard credit card width (85.6mm)
-      const cardHeight = 54.1; // Standard credit card height (54.1mm)
-      const margin = (pageWidth - (cardWidth * 2)) / 2; // Centers the side-by-side cards (19.4mm)
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const cardWidth = 85.6; // Standard credit card width (85.6mm)
+        const cardHeight = 54.1; // Standard credit card height (54.1mm)
+        const margin = (pageWidth - (cardWidth * 2)) / 2; // Centers the side-by-side cards (19.4mm)
       
-      // Add Title (Centered)
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(24);
-      pdf.setTextColor(30, 30, 30);
-      const title = "Emergency Medical Identity";
-      const titleWidth = pdf.getTextWidth(title);
-      pdf.text(title, (pageWidth - titleWidth) / 2, 35);
+        // Add Title (Centered)
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(24);
+        pdf.setTextColor(30, 30, 30);
+        const title = "Emergency Medical Identity";
+        const titleWidth = pdf.getTextWidth(title);
+        pdf.text(title, (pageWidth - titleWidth) / 2, 35);
       
-      // Add Subtitle
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(10);
-      pdf.setTextColor(100, 100, 100);
-      const subtitle = `Digital Public emergency profile for ${initialData.fullName}`;
-      const subtitleWidth = pdf.getTextWidth(subtitle);
-      pdf.text(subtitle, (pageWidth - subtitleWidth) / 2, 42);
+        // Add Subtitle
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(10);
+        pdf.setTextColor(100, 100, 100);
+        const subtitle = `Digital Public emergency profile for ${initialData.fullName}`;
+        const subtitleWidth = pdf.getTextWidth(subtitle);
+        pdf.text(subtitle, (pageWidth - subtitleWidth) / 2, 42);
 
-      // Add a subtle line
-      pdf.setDrawColor(230, 230, 230);
-      pdf.line(margin, 48, pageWidth - margin, 48);
+        // Add a subtle line
+        pdf.setDrawColor(230, 230, 230);
+        pdf.line(margin, 48, pageWidth - margin, 48);
       
-      // Add Front Card
-      pdf.addImage(frontImg, 'PNG', margin, 60, cardWidth, cardHeight);
+        // Add Front Card
+        pdf.addImage(frontImg, 'PNG', margin, 60, cardWidth, cardHeight);
       
-      // Add Back Card
-      pdf.addImage(backImg, 'PNG', margin + cardWidth, 60, cardWidth, cardHeight);
+        // Add Back Card
+        pdf.addImage(backImg, 'PNG', margin + cardWidth, 60, cardWidth, cardHeight);
 
-      // Add a subtle vertical folding guide line between the cards
-      pdf.setDrawColor(200, 200, 200);
-      pdf.setLineWidth(0.2);
-      pdf.line(margin + cardWidth, 60, margin + cardWidth, 60 + cardHeight);
+        // Add a subtle vertical folding guide line between the cards
+        pdf.setDrawColor(200, 200, 200);
+        pdf.setLineWidth(0.2);
+        pdf.line(margin + cardWidth, 60, margin + cardWidth, 60 + cardHeight);
       
-      // Add Instructions Box
-      const footerY = 60 + cardHeight + 15;
-      pdf.setFillColor(245, 245, 245);
-      pdf.roundedRect(margin, footerY, cardWidth * 2, 28, 3, 3, 'F');
+        // Add Instructions Box
+        const footerY = 60 + cardHeight + 15;
+        pdf.setFillColor(245, 245, 245);
+        pdf.roundedRect(margin, footerY, cardWidth * 2, 28, 3, 3, 'F');
       
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(9);
-      pdf.setTextColor(50, 50, 50);
-      pdf.text("PRINTING & FOLDING INSTRUCTIONS", margin + 5, footerY + 8);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(9);
+        pdf.setTextColor(50, 50, 50);
+        pdf.text("PRINTING & FOLDING INSTRUCTIONS", margin + 5, footerY + 8);
       
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(8);
-      pdf.setTextColor(100, 100, 100);
-      const instructions = [
-        "1. Print this document at 100% scale (actual size) on high-quality A4 paper or cardstock.",
-        "2. Carefully cut out the combined rectangle outline (do not cut the middle vertical line).",
-        "3. Fold down the vertical center line to align the front and back sides.",
-        "4. Glue the inner sides. Once folded, it will fit perfectly in a standard credit card wallet slot."
-      ];
-      instructions.forEach((line, i) => {
-        pdf.text(line, margin + 5, footerY + 14 + (i * 3.5));
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        pdf.setTextColor(100, 100, 100);
+        const instructions = [
+          "1. Print this document at 100% scale (actual size) on high-quality A4 paper or cardstock.",
+          "2. Carefully cut out the combined rectangle outline (do not cut the middle vertical line).",
+          "3. Fold down the vertical center line to align the front and back sides.",
+          "4. Glue the inner sides. Once folded, it will fit perfectly in a standard credit card wallet slot."
+        ];
+        instructions.forEach((line, i) => {
+          pdf.text(line, margin + 5, footerY + 14 + (i * 3.5));
+        });
+      
+        // Add Metadata
+        pdf.setFontSize(7);
+        pdf.text(`Issued: ${new Date().toLocaleDateString()}  |  ID: ${initialData.publicId.slice(0, 8)}`, margin, 280);
+      
+        pdf.save(`Medical-ID-${initialData.fullName.replace(/\s+/g, '-')}.pdf`);
+        toast.success("PDF document ready!", { id: toastId });
+        setIsDownloadOpen(false);
       });
-      
-      // Add Metadata
-      pdf.setFontSize(7);
-      pdf.text(`Issued: ${new Date().toLocaleDateString()}  |  ID: ${initialData.publicId.slice(0, 8)}`, margin, 280);
-      
-      pdf.save(`Medical-ID-${initialData.fullName.replace(/\s+/g, '-')}.pdf`);
-      toast.success("PDF document ready!", { id: toastId });
-      setIsDownloadOpen(false);
     } catch (err) {
       console.error(err);
       toast.error("Failed to generate PDF.", { id: toastId });
@@ -202,7 +193,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
       <nav className="site-header border-b border-white/10 sticky z-50">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-md shadow-teal-400/10">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-md shadow-indigo-400/10">
               <Activity className="w-5 h-5 text-white" />
             </div>
             <span className="font-black font-heading tracking-tight text-xl text-white">
@@ -212,7 +203,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
           <div className="flex items-center gap-3">
             <button 
               onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
-              className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-sm rounded-xl transition-all text-[11px] font-black uppercase tracking-widest text-white/80 hover:text-white shadow-sm"
+              className="flex min-h-11 items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl transition-colors text-[11px] font-black uppercase tracking-widest text-white/80 hover:text-white shadow-sm"
               aria-label="Edit card"
             >
               <Edit3 className="w-3.5 h-3.5 text-accent" />
@@ -221,7 +212,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
             <div className="w-px h-6 bg-slate-200 hidden sm:block" />
             <button 
               onClick={() => signOut()}
-              className="p-2 hover:bg-destructive/10 rounded-xl transition-all group"
+              className="grid min-h-11 min-w-11 place-items-center p-2 hover:bg-destructive/10 rounded-xl transition-colors group"
               aria-label="Log out"
             >
               <LogOut className="w-5 h-5 text-slate-400 group-hover:text-destructive" />
@@ -238,77 +229,50 @@ export default function DashboardClient({ initialData }: { initialData: import("
               <p className="text-white/50 text-sm font-medium">{isProfileIncomplete ? 'Complete your profile to share or download your card.' : 'Preview, download or share your emergency card.'}</p>
               
               {isProfileIncomplete && (
-                <motion.div 
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-4 p-4 bg-teal-400/15 border border-sky-400/30 backdrop-blur-sm rounded-2xl flex items-start gap-3"
+                <div
+                  className="mt-4 p-4 bg-indigo-400/15 border border-indigo-400/30 rounded-2xl flex items-start gap-3"
                 >
                   <Shield className="w-5 h-5 text-accent shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-teal-200 uppercase tracking-wider">Profile Incomplete</p>
+                    <p className="text-xs font-bold text-indigo-200 uppercase tracking-wider">Profile Incomplete</p>
                     <p className="text-[11px] text-accent/80 font-medium leading-relaxed">
                       Missing details include {missingFields.join(", ")}.
                     </p>
                   </div>
-                </motion.div>
+                </div>
               )}
             </div>
 
-            <div className="backdrop-blur-2xl rounded-[2.5rem] sm:rounded-[3rem] p-4 sm:p-8 flex flex-col items-center border border-white/8 shadow-2xl shadow-black/30 w-full overflow-hidden" style={{background: 'rgba(255,255,255,0.03)'}}>
-              <div 
-                className="w-full flex justify-center perspective-1000"
-                onMouseMove={isMobile ? undefined : handleMouseMove}
-                onMouseLeave={isMobile ? undefined : handleMouseLeave}
-              >
-                <motion.div 
-                  style={isMobile ? {} : { rotateX, rotateY, transformStyle: "preserve-3d" }}
-                  className="relative w-full max-w-[480px] group cursor-pointer transition-shadow"
-                >
-                  <EmergencyCard data={initialData} />
-                  
-                  {/* Premium Shine Effect */}
-                  {!isMobile && (
-                    <motion.div 
-                      style={{ opacity: shineOpacity }}
-                      className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-white/20 via-transparent to-transparent pointer-events-none" 
-                    />
-                  )}
-                  
-                  {/* Subtle Floating Shadow */}
-                  {!isMobile && (
-                    <div className="absolute -inset-4 bg-teal-400/10 blur-3xl opacity-0 group-hover:opacity-30 transition-opacity -z-10 rounded-full" />
-                  )}
-                </motion.div>
+            <div className="bg-card rounded-[2.5rem] sm:rounded-[3rem] p-4 sm:p-8 flex flex-col items-center border border-white/8 shadow-2xl shadow-black/30 w-full overflow-hidden">
+              <div className="w-full max-w-[480px]">
+                <EmergencyCard data={initialData} />
               </div>
-              
+
               <div className="flex flex-col gap-4 w-full max-w-md mt-4 sm:mt-8">
                 <div className="relative w-full" ref={dropdownRef}>
                   <button 
                     aria-expanded={isDownloadOpen}
                   onKeyDown={event => { if (event.key === "Escape") setIsDownloadOpen(false); }}
                   onClick={() => !isProfileIncomplete && setIsDownloadOpen(!isDownloadOpen)}
-                    disabled={isProfileIncomplete}
-                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-all shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-teal-800 hover:scale-[1.02]'}`}
+                    disabled={isProfileIncomplete || isExporting}
+                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-colors shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-indigo-700'}`}
                   >
                     <Download className="w-5 h-5" />
                     <span>Download Your Card</span>
                     <ChevronDown className={`w-5 h-5 ml-1 transition-transform duration-300 ${isDownloadOpen ? 'rotate-180' : ''}`} />
                   </button>
 
-                  <AnimatePresence>
                     {isDownloadOpen && (
-                      <motion.div 
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="mt-2 w-full p-2 bg-card border border-white/10 rounded-[1.5rem] shadow-2xl z-[60] overflow-hidden"
+                      <div
+                        className="motion-enter mt-2 w-full p-2 bg-card border border-white/10 rounded-[1.5rem] shadow-2xl z-[60] overflow-hidden"
                       >
                         <div className="flex flex-col gap-1">
                           <button
+                            disabled={isExporting}
                             onClick={() => {
                               handleDownloadPDF();
                             }}
-                            className="flex items-center gap-3 p-4 hover:bg-white/5 rounded-xl transition-all group text-left w-full cursor-pointer"
+                            className="flex items-center gap-3 p-4 hover:bg-white/5 rounded-xl transition-colors group text-left w-full cursor-pointer"
                           >
                             <div className="w-10 h-10 rounded-lg bg-red-500/15 flex items-center justify-center text-red-200 transition-colors">
                               <FileText className="w-5 h-5" />
@@ -322,10 +286,11 @@ export default function DashboardClient({ initialData }: { initialData: import("
                           <div className="h-px bg-white/10 mx-2" />
 
                           <button
+                            disabled={isExporting}
                             onClick={() => {
                               handleDownloadPNG();
                             }}
-                            className="flex items-center gap-3 p-4 hover:bg-white/5 rounded-xl transition-all group text-left w-full cursor-pointer"
+                            className="flex items-center gap-3 p-4 hover:bg-white/5 rounded-xl transition-colors group text-left w-full cursor-pointer"
                           >
                             <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center text-accent transition-colors">
                               <ImageIcon className="w-5 h-5" />
@@ -336,15 +301,15 @@ export default function DashboardClient({ initialData }: { initialData: import("
                             </div>
                           </button>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
-                  </AnimatePresence>
+
                 </div>
 
                 {/* Edit Button */}
                 <button 
                   onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
-                  className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-[1.5rem] shadow-sm transition-all cursor-pointer font-bold text-sm hover:scale-[1.01]"
+                  className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-[1.5rem] shadow-sm transition-colors cursor-pointer font-bold text-sm "
                 >
                   <Edit3 className="w-5 h-5 text-accent" />
                   <span>Edit Medical Record</span>
@@ -353,35 +318,35 @@ export default function DashboardClient({ initialData }: { initialData: import("
                 <button 
                   onClick={() => !isProfileIncomplete && handleShare()}
                   disabled={isProfileIncomplete}
-                  className={`w-full relative overflow-hidden group p-4 bg-white/5 border border-white/10 rounded-[1.5rem] shadow-sm transition-all ${isProfileIncomplete ? 'opacity-40 grayscale cursor-not-allowed font-medium' : 'hover:bg-white/10 cursor-pointer'}`}
+                  className={`w-full relative overflow-hidden group p-4 bg-white/5 border border-white/10 rounded-[1.5rem] shadow-sm transition-colors ${isProfileIncomplete ? 'opacity-40 grayscale cursor-not-allowed font-medium' : 'hover:bg-white/10 cursor-pointer'}`}
                 >
                   <div className="flex items-center gap-4 relative z-10">
                     <div className={`w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-accent transition-transform duration-300 ${!isProfileIncomplete && 'group-hover:scale-110'}`}>
                       <Share2 className="w-5 h-5" />
                     </div>
                     <div className="flex flex-col text-left">
-                      <span className={`text-sm font-bold text-white transition-colors ${!isProfileIncomplete && 'group-hover:text-teal-200'}`}>Copy emergency profile link</span>
+                      <span className={`text-sm font-bold text-white transition-colors ${!isProfileIncomplete && 'group-hover:text-indigo-200'}`}>Copy emergency profile link</span>
                       <span className="text-[10px] text-muted-foreground font-medium">Anyone with this link can view the emergency profile.</span>
                     </div>
                   </div>
-                  {!isProfileIncomplete && <div className="absolute top-0 right-0 w-32 h-full bg-gradient-to-l from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />}
+
                 </button>
               </div>
 
-              <div className="fixed -left-[4000px] top-0 pointer-events-none opacity-0">
+              {isExporting && <div aria-hidden="true" className="fixed -left-[4000px] top-0 pointer-events-none opacity-0">
                 <div style={{ width: '480px' }}>
                   <EmergencyCard data={initialData} forcedSide="front" priority={true} disableResponsive={true} innerRef={frontRef} />
                 </div>
                 <div style={{ width: '480px' }} className="mt-4">
                   <EmergencyCard data={initialData} forcedSide="back" priority={true} disableResponsive={true} innerRef={backRef} />
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
 
           <div className="space-y-6">
-            <div className="backdrop-blur-2xl rounded-[2.5rem] p-8 border border-white/8 shadow-2xl shadow-black/30 relative overflow-hidden group" style={{background: 'rgba(255,255,255,0.03)'}}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-teal-400/5 blur-3xl -mr-16 -mt-16 group-hover:bg-teal-400/10 transition-colors" />
+            <div className="bg-card rounded-[2.5rem] p-8 border border-white/8 shadow-2xl shadow-black/30 relative overflow-hidden group" >
+
               
               <h3 className="text-lg font-black font-heading mb-8 flex items-center gap-2 text-white">
                 <Shield className="w-4 h-4 text-accent" />
@@ -395,7 +360,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   value={initialData.bloodGroup} 
                 />
                 <StatusCard 
-                  icon={<Calendar className="w-4 h-4 text-teal-600" />} 
+                  icon={<Calendar className="w-4 h-4 text-indigo-600" />}
                   label="Date of Birth" 
                   value={initialData.dob || "Not Set"} 
                 />
@@ -427,7 +392,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                             <span 
                               className={`px-2 py-1 rounded-md text-[10px] font-bold border flex items-center gap-1 ${
                                 isMed 
-                                  ? 'bg-teal-400/10 text-teal-200 border-teal-400/20 pl-3'
+                                  ? 'bg-indigo-400/10 text-indigo-200 border-indigo-400/20 pl-3'
                                   : 'bg-red-500/10 text-red-300 border-red-500/20'
                               }`}
                             >
@@ -443,23 +408,22 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
               <button 
                 onClick={event => { editTrigger.current = event.currentTarget; setIsEditModalOpen(true); }}
-                className="w-full mt-8 py-4 bg-white/5 hover:bg-white/8 rounded-2xl text-white/60 text-sm font-bold transition-all border border-white/8 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                className="w-full mt-8 py-4 bg-white/5 hover:bg-white/8 rounded-2xl text-white/60 text-sm font-bold transition-colors border border-white/8 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
               >
                 <Edit3 className="w-4 h-4" /> Edit Medical Record
               </button>
             </div>
 
-            <div className="backdrop-blur-2xl border border-teal-400/12 rounded-[2.5rem] p-8 relative overflow-hidden group shadow-2xl shadow-black/30" style={{background: 'rgba(14,165,233,0.05)'}}>
-              <div className="absolute -top-12 -right-12 w-32 h-32 bg-teal-400/5 blur-3xl rounded-full" />
+            <div className="border border-indigo-400/12 rounded-[2.5rem] p-8 relative overflow-hidden group shadow-2xl shadow-black/30" style={{background: 'rgba(14,165,233,0.05)'}}>
               
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-2xl bg-sky-100 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-100 flex items-center justify-center">
                   <Shield className="w-5 h-5 text-accent" />
                 </div>
-                <h4 className="font-bold text-sm tracking-tight text-teal-200">Public emergency profile</h4>
+                <h4 className="font-bold text-sm tracking-tight text-indigo-200">Public emergency profile</h4>
               </div>
 
-              <p className="text-[11px] text-teal-200/70 font-medium leading-relaxed mb-6 italic opacity-90">
+              <p className="text-[11px] text-indigo-200/70 font-medium leading-relaxed mb-6 italic opacity-90">
                 This is the live profile that first responders will see when scanning your digital identity card.
               </p>
 
@@ -467,7 +431,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                 <button 
                   onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`, '_blank', 'noopener,noreferrer')}
                   disabled={isProfileIncomplete}
-                  className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-all flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-teal-800 cursor-pointer'}`}
+                  className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-colors flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-indigo-700 cursor-pointer'}`}
                 >
                   Preview public profile <ExternalLink className="w-4 h-4" />
                 </button>
@@ -491,7 +455,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
 function StatusCard({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
   return (
-    <div className="p-4 rounded-2xl border border-white/6 flex items-center justify-between group/card transition-all hover:scale-[1.02] hover:border-white/12" style={{background: 'rgba(255,255,255,0.02)'}}>
+    <div className="p-4 rounded-2xl border border-white/6 flex items-center justify-between group/card transition-colors  hover:border-white/12" style={{background: 'rgba(255,255,255,0.02)'}}>
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center shadow-sm">
           {icon}

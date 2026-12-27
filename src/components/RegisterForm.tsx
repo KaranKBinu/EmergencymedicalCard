@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -13,7 +13,6 @@ import {
 import toast from "react-hot-toast";
 import { processFileForWeb } from "@/lib/fileProcessing";
 import { registerUser, checkEmailExists } from "@/lib/actions";
-import { motion, AnimatePresence } from "framer-motion";
 
 interface Country {
   name: string;
@@ -44,6 +43,14 @@ export default function RegisterForm() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
+  const stepHeading = useRef<HTMLParagraphElement>(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    stepHeading.current?.focus({ preventScroll: true });
+    stepHeading.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [step]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(defaultCountry);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -344,6 +351,11 @@ export default function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step < 4) {
+      handleNextStep();
+      return;
+    }
+    if (loading) return;
 
     const newErrors: Record<string, string> = {};
     if (formData.emergencyName.trim().length < 3) {
@@ -396,25 +408,21 @@ export default function RegisterForm() {
       {/* Back to Home Button */}
       <Link
         href="/"
-        className="self-start sm:absolute sm:top-5 sm:left-6 flex min-h-11 items-center gap-2 px-4 py-2 text-xs font-semibold text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all shadow-sm backdrop-blur-sm z-50"
+        className="self-start sm:absolute sm:top-5 sm:left-6 flex min-h-11 items-center gap-2 px-4 py-2 text-xs font-semibold text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-colors shadow-sm z-50"
       >
         <Home className="w-3.5 h-3.5" />
         <span>Back to Home</span>
       </Link>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className={`w-full ${step === 3 ? "max-w-2xl" : "max-w-lg"} glass-dark p-4 sm:p-7 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-2xl transition-all duration-500`}
+      <div
+        className={`w-full ${step === 3 ? "max-w-2xl" : "max-w-lg"} glass-dark p-4 sm:p-7 md:p-10 rounded-2xl sm:rounded-[2rem] shadow-lg`}
       >
         <div className="text-center mb-5 sm:mb-8">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
+          <div
             className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4 border border-primary/20 shadow-sm"
           >
             <Activity className="w-7 h-7 text-accent" />
-          </motion.div>
+          </div>
           <span className="text-[10px] font-black uppercase tracking-[0.25em] text-accent">Registration Portal</span>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mt-2 font-heading">Create PulseID</h1>
 
@@ -423,21 +431,21 @@ export default function RegisterForm() {
             {[1, 2, 3, 4].map((s) => (
               <div
                 key={s}
-                className={`h-1.5 rounded-full transition-all duration-500 ${step === s ? "w-10 bg-primary" : step > s ? "w-4 bg-primary/40" : "w-2 bg-white/10"
+                className={`h-1.5 rounded-full transition-colors duration-150 ${step === s ? "w-10 bg-primary" : step > s ? "w-4 bg-primary/40" : "w-2 bg-white/10"
                   }`}
               />
             ))}
           </div>
-          <p className="text-[10px] uppercase tracking-[0.25em] font-black text-slate-400 mt-4">Step {step} of 4</p>
+          <p ref={stepHeading} tabIndex={-1} className="text-xs uppercase tracking-wide font-bold text-muted-foreground mt-4">Step {step} of 4</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <AnimatePresence mode="wait">
+
             {/* STEP 1: ACCOUNT */}
             {step === 1 && (
-              <motion.div
-                key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                className="space-y-4"
+              <div
+                key="step1"
+                className="motion-enter space-y-4"
               >
                 <div className="space-y-1">
                   <InputGroup icon={<Mail className="w-5 h-5" />} label="Email Address" id="email" required>
@@ -455,7 +463,7 @@ export default function RegisterForm() {
                   <InputGroup icon={<Lock className="w-5 h-5" />} label="Password" id="password" required>
                     <div className="relative flex items-center w-full">
                       <input id="password" type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} onBlur={handleBlur} className="input-field text-white placeholder:text-slate-500 pr-8" placeholder="Enter Password" required />
-                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-0 text-slate-400 hover:text-white transition-colors focus:outline-none flex items-center justify-center h-full">
+                      <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)} className="absolute right-0 text-slate-400 hover:text-white transition-colors focus:outline-none flex items-center justify-center min-w-11 h-full">
                         {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </button>
                     </div>
@@ -466,11 +474,11 @@ export default function RegisterForm() {
                         {Array.from({ length: 4 }).map((_, i) => (
                           <div
                             key={i}
-                            className={`h-full flex-1 rounded-full transition-all duration-300 ${i < getPasswordStrength(formData.password)
+                            className={`h-full flex-1 rounded-full transition-colors duration-300 ${i < getPasswordStrength(formData.password)
                               ? getPasswordStrength(formData.password) === 1 ? "bg-red-500"
                                 : getPasswordStrength(formData.password) === 2 ? "bg-yellow-500"
                                   : getPasswordStrength(formData.password) === 3 ? "bg-emerald-500"
-                                    : "bg-teal-400"
+                                    : "bg-indigo-400"
                               : "bg-white/10"
                               }`}
                           />
@@ -480,7 +488,7 @@ export default function RegisterForm() {
                         {getPasswordStrength(formData.password) === 1 && <span className="text-red-500">Weak</span>}
                         {getPasswordStrength(formData.password) === 2 && <span className="text-yellow-500">Medium</span>}
                         {getPasswordStrength(formData.password) === 3 && <span className="text-emerald-500">Strong</span>}
-                        {getPasswordStrength(formData.password) === 4 && <span className="text-teal-400">Very Strong</span>}
+                        {getPasswordStrength(formData.password) === 4 && <span className="text-indigo-400">Very Strong</span>}
                       </p>
                     </div>
                   )}
@@ -491,7 +499,7 @@ export default function RegisterForm() {
                   <InputGroup icon={<Lock className="w-5 h-5" />} label="Confirm Password" id="confirmPassword" required>
                     <div className="relative flex items-center w-full">
                       <input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} onBlur={handleBlur} className="input-field text-white placeholder:text-slate-500 pr-8" placeholder="Confirm Password" required />
-                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-0 text-slate-400 hover:text-white transition-colors focus:outline-none flex items-center justify-center h-full">
+                      <button type="button" aria-label={showConfirmPassword ? "Hide password confirmation" : "Show password confirmation"} onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-0 text-slate-400 hover:text-white transition-colors focus:outline-none flex items-center justify-center min-w-11 h-full">
                         {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </button>
                     </div>
@@ -499,17 +507,17 @@ export default function RegisterForm() {
                   {errors.confirmPassword && <p className="text-xs text-red-400 mt-1 font-semibold pl-1">{errors.confirmPassword}</p>}
                 </div>
 
-                <button type="button" onClick={handleNextStep} className="btn-next">
+                <button type="submit" className="btn-next">
                   Continue <ChevronRight className="w-4 h-4" />
                 </button>
-              </motion.div>
+              </div>
             )}
 
             {/* STEP 2: IDENTITY */}
             {step === 2 && (
-              <motion.div
-                key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                className="space-y-4"
+              <div
+                key="step2"
+                className="motion-enter space-y-4"
               >
                 <div className="space-y-1">
                   <InputGroup icon={<User className="w-5 h-5" />} label="Full Name" id="fullName" required>
@@ -540,7 +548,7 @@ export default function RegisterForm() {
                     {isGenderOpen && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setIsGenderOpen(false)} />
-                        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                           <div className="p-2 flex flex-col gap-1">
                             {["MALE", "FEMALE", "OTHER"].map((g) => (
                               <button
@@ -557,7 +565,7 @@ export default function RegisterForm() {
                                     });
                                   }
                                 }}
-                                className={`w-full px-4 py-3 text-left text-sm rounded-xl border transition-all duration-150 flex items-center justify-between ${formData.gender === g
+                                className={`w-full px-4 py-3 text-left text-sm rounded-xl border transition-colors duration-150 flex items-center justify-between ${formData.gender === g
                                   ? "border-primary/60 text-accent bg-primary/5"
                                   : "border-white/8 text-slate-300 hover:border-white/20 hover:text-white hover:bg-white/5"
                                   }`}
@@ -587,7 +595,7 @@ export default function RegisterForm() {
                     </label>
                     <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">(Optional)</span>
                   </div>
-                  <div className="flex flex-col items-center justify-center p-6 bg-white/5 border border-dashed border-white/20 hover:border-primary/50 rounded-2xl transition-all duration-300 relative text-center cursor-pointer group/uploader">
+                  <div className="flex flex-col items-center justify-center p-6 bg-white/5 border border-dashed border-white/20 hover:border-primary/50 rounded-2xl transition-colors duration-300 relative text-center cursor-pointer group/uploader">
                     <input
                       type="file"
                       accept="image/*"
@@ -613,7 +621,7 @@ export default function RegisterForm() {
                             e.stopPropagation();
                             setFormData(prev => ({ ...prev, photoUrl: "" }));
                           }}
-                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all z-20 relative"
+                          className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors z-20 relative"
                         >
                           Remove Photo
                         </button>
@@ -634,16 +642,16 @@ export default function RegisterForm() {
 
                 <div className="flex gap-4 pt-2">
                   <button type="button" onClick={prevStep} className="btn-back"><ChevronLeft className="w-4 h-4" /> Back</button>
-                  <button type="button" onClick={handleNextStep} className="btn-next">Next <ChevronRight className="w-4 h-4" /></button>
+                  <button type="submit" className="btn-next">Next <ChevronRight className="w-4 h-4" /></button>
                 </div>
-              </motion.div>
+              </div>
             )}
 
             {/* STEP 3: MEDICAL */}
             {step === 3 && (
-              <motion.div
-                key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                className="space-y-4"
+              <div
+                key="step3"
+                className="motion-enter space-y-4"
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="relative">
@@ -660,7 +668,7 @@ export default function RegisterForm() {
                     {isBloodGroupOpen && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setIsBloodGroupOpen(false)} />
-                        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                           <div className="p-2 grid grid-cols-4 gap-1.5">
                             {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Oh (Bombay)", "Unknown"].map(bg => (
                               <button
@@ -670,7 +678,7 @@ export default function RegisterForm() {
                                   setFormData(prev => ({ ...prev, bloodGroup: bg }));
                                   setIsBloodGroupOpen(false);
                                 }}
-                                className={`py-2.5 text-center text-xs font-bold rounded-xl border transition-all duration-150 ${formData.bloodGroup === bg
+                                className={`py-2.5 text-center text-xs font-bold rounded-xl border transition-colors duration-150 ${formData.bloodGroup === bg
                                   ? "border-primary/60 text-accent bg-primary/5"
                                   : "border-white/8 text-slate-400 hover:border-white/20 hover:text-white"
                                   } ${bg === "Oh (Bombay)" || bg === "Unknown" ? "col-span-2" : ""}`}
@@ -718,10 +726,10 @@ export default function RegisterForm() {
                           const isMed = a.startsWith('💊 ');
                           const displayName = isMed ? a.replace('💊 ', '') : a;
                           return (
-                            <span key={i} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${isMed ? 'bg-teal-400/10 text-teal-200 border-teal-400/20' : 'bg-red-500/10 text-red-300 border-red-500/20'}`}>
+                            <span key={i} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${isMed ? 'bg-indigo-400/10 text-indigo-200 border-indigo-400/20' : 'bg-red-500/10 text-red-300 border-red-500/20'}`}>
                               {isMed && <Pill className="w-3 h-3" />}
                               {displayName}
-                              <button type="button" onClick={() => removeArrayItem('allergies', i)} className="ml-1 hover:scale-110 transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => removeArrayItem('allergies', i)} className="ml-1  transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                             </span>
                           );
                         })}
@@ -729,7 +737,7 @@ export default function RegisterForm() {
                     )}
                     <div className="flex gap-2 w-full">
                       <input id="allergies" type="text" value={newAllergy} onChange={(e) => setNewAllergy(e.target.value)} className="input-field flex-1 text-white placeholder:text-slate-500" placeholder="e.g. Peanuts, Penicillin..." onKeyPress={(e) => { if (e.key === 'Enter') { e.preventDefault(); addArrayItem('allergies', newAllergy, setNewAllergy); } }} />
-                      <button type="button" onClick={() => addArrayItem('allergies', newAllergy, setNewAllergy)} className="w-12 flex-shrink-0 border border-white/20 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all focus:outline-none flex items-center justify-center"><Plus className="w-5 h-5" /></button>
+                      <button type="button" onClick={() => addArrayItem('allergies', newAllergy, setNewAllergy)} className="w-12 flex-shrink-0 border border-white/20 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none flex items-center justify-center"><Plus className="w-5 h-5" /></button>
                     </div>
                   </div>
                 </InputGroup>
@@ -739,16 +747,16 @@ export default function RegisterForm() {
                       {formData.medicalConditions.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                           {formData.medicalConditions.map((c: string, i: number) => (
-                            <span key={i} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 text-teal-300 text-xs font-bold border border-teal-200/30">
+                            <span key={i} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-300 text-xs font-bold border border-indigo-200/30">
                               {c}
-                              <button type="button" onClick={() => removeArrayItem('medicalConditions', i)} className="ml-1 hover:scale-110 transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => removeArrayItem('medicalConditions', i)} className="ml-1  transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                             </span>
                           ))}
                         </div>
                       )}
                       <div className="flex gap-2 w-full">
                         <input id="medicalConditions" type="text" value={newCondition} onChange={(e) => setNewCondition(e.target.value)} className="input-field flex-1 text-white placeholder:text-slate-500" placeholder="e.g. Asthma, Diabetes..." onKeyPress={(e) => { if (e.key === 'Enter') { e.preventDefault(); addArrayItem('medicalConditions', newCondition, setNewCondition); } }} />
-                        <button type="button" onClick={() => addArrayItem('medicalConditions', newCondition, setNewCondition)} className="w-12 flex-shrink-0 border border-white/20 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all focus:outline-none flex items-center justify-center"><Plus className="w-5 h-5" /></button>
+                        <button type="button" onClick={() => addArrayItem('medicalConditions', newCondition, setNewCondition)} className="w-12 flex-shrink-0 border border-white/20 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none flex items-center justify-center"><Plus className="w-5 h-5" /></button>
                       </div>
                     </div>
                   </InputGroup>
@@ -759,30 +767,30 @@ export default function RegisterForm() {
                           {formData.currentMedications.map((m: string, i: number) => (
                             <span key={i} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-300 text-xs font-bold border border-blue-200/30">
                               {m}
-                              <button type="button" onClick={() => removeArrayItem('currentMedications', i)} className="ml-1 hover:scale-110 transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => removeArrayItem('currentMedications', i)} className="ml-1  transition-transform cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                             </span>
                           ))}
                         </div>
                       )}
                       <div className="flex gap-2 w-full">
                         <input id="currentMedications" type="text" value={newMedication} onChange={(e) => setNewMedication(e.target.value)} className="input-field flex-1 text-white placeholder:text-slate-500" placeholder="e.g. Inhaler, Insulin..." onKeyPress={(e) => { if (e.key === 'Enter') { e.preventDefault(); addArrayItem('currentMedications', newMedication, setNewMedication); } }} />
-                        <button type="button" onClick={() => addArrayItem('currentMedications', newMedication, setNewMedication)} className="w-12 flex-shrink-0 border border-white/20 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all focus:outline-none flex items-center justify-center"><Plus className="w-5 h-5" /></button>
+                        <button type="button" onClick={() => addArrayItem('currentMedications', newMedication, setNewMedication)} className="w-12 flex-shrink-0 border border-white/20 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none flex items-center justify-center"><Plus className="w-5 h-5" /></button>
                       </div>
                     </div>
                   </InputGroup>
                 </div>
                 <div className="flex gap-4 pt-2">
                   <button type="button" onClick={prevStep} className="btn-back"><ChevronLeft className="w-4 h-4" /> Back</button>
-                  <button type="button" onClick={handleNextStep} className="btn-next">Next <ChevronRight className="w-4 h-4" /></button>
+                  <button type="submit" className="btn-next">Next <ChevronRight className="w-4 h-4" /></button>
                 </div>
-              </motion.div>
+              </div>
             )}
 
             {/* STEP 4: EMERGENCY */}
             {step === 4 && (
-              <motion.div
-                key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                className="space-y-4"
+              <div
+                key="step4"
+                className="motion-enter space-y-4"
               >
                 <div className="space-y-1">
                   <InputGroup icon={<User className="w-5 h-5" />} label="Emergency Contact Name" id="emergencyName" required>
@@ -799,7 +807,7 @@ export default function RegisterForm() {
                       <button
                         type="button"
                         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                        className="w-full h-full flex items-center justify-between gap-1 bg-white/5 border border-white/10 rounded-2xl pl-3 pr-2.5 py-3.5 text-md font-semibold text-white cursor-pointer focus:border-primary/50 focus:bg-white/10 transition-all outline-none"
+                        className="w-full h-full flex items-center justify-between gap-1 bg-white/5 border border-white/10 rounded-2xl pl-3 pr-2.5 py-3.5 text-md font-semibold text-white cursor-pointer focus:border-primary/50 focus:bg-white/10 transition-colors outline-none"
                       >
                         {selectedCountry ? (
                           <span className="flex items-center gap-1.5 font-medium truncate">
@@ -837,7 +845,7 @@ export default function RegisterForm() {
                                 placeholder="Search country..."
                                 value={countrySearch}
                                 onChange={(e) => setCountrySearch(e.target.value)}
-                                className="w-full px-2.5 py-1.5 text-xs bg-white/5 border border-white/10 rounded-xl outline-none focus:border-primary/50 focus:bg-white/10 transition-all text-white placeholder:text-slate-500"
+                                className="w-full px-2.5 py-1.5 text-xs bg-white/5 border border-white/10 rounded-xl outline-none focus:border-primary/50 focus:bg-white/10 transition-colors text-white placeholder:text-slate-500"
                                 onClick={(e) => e.stopPropagation()}
                               />
                             </div>
@@ -857,7 +865,7 @@ export default function RegisterForm() {
                                       setIsDropdownOpen(false);
                                       setCountrySearch("");
                                     }}
-                                    className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-left text-xs rounded-xl transition-all ${selectedCountry?.code === c.code
+                                    className={`flex items-center gap-2.5 w-full px-2.5 py-2 text-left text-xs rounded-xl transition-colors ${selectedCountry?.code === c.code
                                       ? "bg-primary/20 text-accent font-bold"
                                       : "text-slate-300 hover:bg-white/5"
                                       }`}
@@ -881,7 +889,7 @@ export default function RegisterForm() {
                       )}
                     </div>
                     {/* Phone Number Input */}
-                    <div className="flex-1 flex items-center gap-3.5 px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus-within:border-primary/50 focus-within:bg-white/10 transition-all duration-300">
+                    <div className="flex-1 flex items-center gap-3.5 px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus-within:border-primary/50 focus-within:bg-white/10 transition-colors duration-300">
                       <Phone className="w-5 h-5 text-slate-400" />
                       <input id="emergencyPhone" type="tel" name="emergencyPhone" value={formData.emergencyPhone} onChange={handleChange} onBlur={handleBlur} className="input-field text-white placeholder:text-slate-500" placeholder="9876543210" required />
                     </div>
@@ -894,25 +902,24 @@ export default function RegisterForm() {
                 </InputGroup>
                 <div className="flex gap-4 pt-2">
                   <button type="button" onClick={prevStep} className="btn-back"><ChevronLeft className="w-4 h-4" /> Back</button>
-                  <motion.button
-                    whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}
+                  <button
                     type="submit" disabled={loading}
-                    className="flex-[2] py-4 bg-primary text-white rounded-2xl font-bold disabled:opacity-50 shadow-lg shadow-teal-400/20 flex items-center justify-center gap-2"
+                    className="flex-[2] py-4 bg-primary text-white rounded-2xl font-bold disabled:opacity-50 shadow-lg shadow-indigo-400/20 flex items-center justify-center gap-2"
                   >
-                    {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><CheckCircle2 className="w-4 h-4" /> Finish Setup</>}
-                  </motion.button>
+                    {loading ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Creating account…</> : <><CheckCircle2 className="w-4 h-4" /> Finish Setup</>}
+                  </button>
                 </div>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+
         </form>
 
         <div className="mt-8 pt-6 border-t border-white/10 text-center">
           <p className="text-sm text-slate-400 font-medium">
-            Already have an account? <Link href="/login" className="text-primary font-bold hover:underline underline-offset-4">Sign In</Link>
+            Already have an account? <Link href="/login" className="text-accent font-bold hover:underline underline-offset-4">Sign In</Link>
           </p>
         </div>
-      </motion.div>
+      </div>
 
       {/* Global Input Styles */}
       <style jsx global>{`
@@ -921,7 +928,7 @@ export default function RegisterForm() {
           background: transparent;
           border: none;
           outline: none;
-          font-size: 15px;
+          font-size: 1rem;
           color: #ffffff;
           padding: 2px 0;
         }
@@ -939,7 +946,7 @@ export default function RegisterForm() {
           align-items: center;
           justify-content: center;
           gap: 0.5rem;
-          transition: all 0.3s;
+          transition: background-color 140ms, transform 100ms;
           box-shadow: 0 10px 20px -10px rgba(14, 165, 233, 0.3);
         }
         .btn-next:hover {
@@ -958,7 +965,7 @@ export default function RegisterForm() {
           align-items: center;
           justify-content: center;
           gap: 0.5rem;
-          transition: all 0.3s;
+          transition: background-color 140ms, transform 100ms;
         }
         .btn-back:hover {
           background: rgba(255, 255, 255, 0.1);
@@ -986,7 +993,7 @@ function InputGroup({
         </label>
         {optional && <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">(Optional)</span>}
       </div>
-      <div className="flex items-center gap-3.5 px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus-within:border-primary/50 focus-within:bg-white/10 transition-all duration-300 relative">
+      <div className="flex items-center gap-3.5 px-4 py-3.5 bg-white/5 border border-white/10 rounded-2xl focus-within:border-primary/50 focus-within:bg-white/10 transition-colors duration-300 relative">
         <div className="text-slate-400 group-focus-within:text-primary/80 transition-colors">
           {icon}
         </div>

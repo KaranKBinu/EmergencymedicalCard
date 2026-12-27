@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LinkPending from "@/components/LinkPending";
 import { Heart, Shield, Zap, QrCode, Activity, ArrowRight, UserPlus, Sparkles, AlertCircle, FileText } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -16,7 +17,7 @@ export default async function Home() {
       <header className="site-header sticky z-50 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 sm:min-h-20 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-teal-400/30">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-primary flex items-center justify-center shadow-md">
               <Activity className="w-5 h-5 text-white" />
             </div>
             <span className="font-black font-heading tracking-tight text-lg sm:text-xl text-white">
@@ -26,15 +27,15 @@ export default async function Home() {
           <div className="flex items-center gap-2 sm:gap-5">
             <Link 
               href="/login" 
-              className="px-2 min-h-11 flex items-center whitespace-nowrap text-sm font-bold text-white/85 hover:text-white transition-colors"
+              className="relative px-2 min-h-11 flex items-center whitespace-nowrap text-sm font-bold text-white/85 hover:text-white transition-colors"
             >
-              Sign In
+              Sign In <LinkPending />
             </Link>
             <Link 
               href="/register" 
-              className="min-h-11 px-2.5 sm:px-5 flex items-center whitespace-nowrap bg-primary hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-teal-400/30 hover:shadow-teal-400/40"
+              className="relative min-h-11 px-2.5 sm:px-5 flex items-center whitespace-nowrap bg-primary hover:bg-indigo-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
             >
-              Create card
+              Create card <LinkPending />
             </Link>
           </div>
         </div>
@@ -54,9 +55,9 @@ export default async function Home() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
             <Link 
               href="/register" 
-              className="px-8 py-5 bg-primary text-white rounded-2xl font-bold hover:bg-teal-800 transition-all w-full text-center shadow-lg shadow-teal-400/30 flex items-center justify-center gap-2 group"
+              className="relative px-8 py-5 bg-primary text-white rounded-2xl font-bold hover:bg-indigo-800 transition-colors w-full text-center shadow-md flex items-center justify-center gap-2 group"
             >
-              Create your emergency card <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              Create your emergency card <LinkPending /> <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
         </div>
@@ -77,7 +78,7 @@ export default async function Home() {
               description="EMTs can scan your card's QR code using any smartphone to instantly see your blood type, chronic conditions, and allergies."
             />
             <FeatureCard 
-              icon={<Shield className="w-6 h-6 text-teal-400" />}
+              icon={<Shield className="w-6 h-6 text-indigo-400" />}
               title="Private document storage"
               description="Your emergency profile is public. New medical history attachments are visible from your own dashboard."
             />
@@ -108,7 +109,7 @@ export default async function Home() {
             />
             <StepItem 
               num="02"
-              icon={<FileText className="w-6 h-6 text-teal-400" />}
+              icon={<FileText className="w-6 h-6 text-indigo-400" />}
               title="Generate Scannable Card"
               description="Our system automatically formats a clean, medical-grade card preview with a unique QR code linked to your public emergency page."
             />
@@ -135,9 +136,9 @@ export default async function Home() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               {[
-                { label: 'One-tap emergency call', icon: <Heart className="w-4 h-4 text-accent fill-sky-400/20" /> },
+                { label: 'One-tap emergency call', icon: <Heart className="w-4 h-4 text-accent fill-indigo-400/20" /> },
                 { label: 'Allergy warning badges', icon: <AlertCircle className="w-4 h-4 text-red-400 fill-red-400/10" /> },
-                { label: 'Blood group indicator', icon: <Activity className="w-4 h-4 text-teal-400" /> },
+                { label: 'Blood group indicator', icon: <Activity className="w-4 h-4 text-indigo-400" /> },
                 { label: 'Printed wallet pass size', icon: <QrCode className="w-4 h-4 text-white/60" /> }
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-3 text-white/70 font-semibold text-sm">
@@ -151,8 +152,7 @@ export default async function Home() {
           </div>
           
           <div className="flex-1 w-full flex justify-center">
-            <div className="rounded-[2.5rem] p-5 sm:p-8 min-h-52 sm:aspect-[1.58/1] w-full max-w-md shadow-2xl relative overflow-hidden group border border-white/15 bg-gradient-to-br from-teal-700 via-cyan-900 to-slate-900 text-white transform hover:scale-[1.02] transition-transform duration-300">
-              <div className="absolute -top-12 -right-12 w-40 h-40 bg-white/10 blur-[40px] rounded-full" />
+            <div className="rounded-[2.5rem] p-5 sm:p-8 min-h-52 sm:aspect-[1.58/1] w-full max-w-md shadow-2xl relative overflow-hidden group border border-white/15 bg-gradient-to-br from-indigo-700 via-indigo-950 to-slate-900 text-white transform hover:scale-[1.02] transition-transform duration-300">
               <div className="absolute top-8 right-8">
                 <QrCode className="w-20 h-20 text-white opacity-30 group-hover:opacity-60 transition-opacity" />
               </div>
@@ -162,7 +162,7 @@ export default async function Home() {
                     <Activity className="w-7 h-7 text-white" />
                   </div>
                   <h3 className="text-2xl font-black font-heading tracking-tight">John Doe</h3>
-                  <p className="text-[10px] uppercase tracking-widest text-sky-200 font-bold mt-1">EMERGENCY ID: #PULSE-99</p>
+                  <p className="text-[10px] uppercase tracking-widest text-indigo-200 font-bold mt-1">EMERGENCY ID: #PULSE-99</p>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <div className="px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/20 text-white text-[10px] font-black uppercase tracking-wider">A POSITIVE</div>
@@ -175,7 +175,7 @@ export default async function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/8 py-12 text-center" style={{background: 'rgba(0,0,0,0.25)', backdropFilter: 'blur(12px)'}}>
+      <footer className="border-t border-white/8 py-12 text-center">
         <div className="max-w-7xl mx-auto px-6 space-y-6">
           <div className="flex items-center justify-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
@@ -202,8 +202,8 @@ export default async function Home() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
   return (
-    <div className="p-8 rounded-3xl border border-white/10 hover:border-teal-400/30 transition-all duration-300 cursor-default group" style={{background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(20px)'}}>
-      <div className="w-12 h-12 rounded-2xl border border-white/10 flex items-center justify-center mb-6 group-hover:border-teal-400/30 transition-colors" style={{background: 'rgba(255,255,255,0.08)'}}>
+    <div className="bg-card p-6 sm:p-8 rounded-3xl border border-white/10 hover:border-indigo-400/30 transition-colors duration-300 cursor-default group">
+      <div className="w-12 h-12 rounded-2xl border border-white/10 flex items-center justify-center mb-6 group-hover:border-indigo-400/30 transition-colors" style={{background: 'rgba(255,255,255,0.08)'}}>
         {icon}
       </div>
       <h3 className="text-xl font-extrabold text-white mb-3 tracking-tight font-heading">{title}</h3>
