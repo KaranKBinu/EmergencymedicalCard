@@ -6,10 +6,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { z } from "zod";
+import { prisma } from "@/lib/prisma";
 
 const deriveKey = promisify(scrypt);
 const directory = path.join(os.tmpdir(), "emergency-notepad-store");
 const cloud = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const database = Boolean(process.env.DATABASE_URL);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const payload = z.object({
   noteId: id,
@@ -32,7 +34,28 @@ type Stored = z.infer<typeof saved> | z.infer<typeof envelope>;
 const response = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
+let schemaReady: Promise<unknown> | undefined;
+async function ensureDatabase() {
+  schemaReady ??= prisma.$executeRaw`
+    CREATE TABLE IF NOT EXISTS "EmergencyNote" (
+      "noteId" VARCHAR(64) NOT NULL PRIMARY KEY,
+      "payload" JSONB NOT NULL,
+      "updatedAt" TIMESTAMP(3) NOT NULL
+    )
+  `.catch(error => {
+    schemaReady = undefined;
+    throw error;
+  });
+  await schemaReady;
+}
+
 async function read(noteId: string): Promise<{ note: Stored | null; etag?: string }> {
+  if (database) {
+    await ensureDatabase();
+    const row = await prisma.emergencyNote.findUnique({ where: { noteId } });
+    if (row) return { note: z.union([envelope, saved]).parse(row.payload) };
+  }
+
   let raw: unknown;
   let etag: string | undefined;
   if (cloud) {
@@ -55,6 +78,17 @@ async function read(noteId: string): Promise<{ note: Stored | null; etag?: strin
   }
   const note = z.union([envelope, saved]).parse(raw);
   if (note.noteId !== noteId) throw new Error("Note ID mismatch");
+  if (database) {
+    try {
+      await prisma.emergencyNote.create({
+        data: { noteId, payload: JSON.parse(JSON.stringify(note)), updatedAt: new Date() },
+      });
+    } catch (error) {
+      if (!(error && typeof error === "object" && "code" in error && error.code === "P2002")) throw error;
+      const current = await prisma.emergencyNote.findUniqueOrThrow({ where: { noteId } });
+      return { note: z.union([envelope, saved]).parse(current.payload) };
+    }
+  }
   return { note, etag };
 }
 
@@ -123,7 +157,13 @@ export async function POST(req: Request) {
     const updatedAt = new Date().toISOString();
     const data = { ...fields, updatedAt };
     const raw = JSON.stringify(isLocked && password ? await lock(data, password) : data);
-    if (cloud) {
+    if (database) {
+      await prisma.emergencyNote.upsert({
+        where: { noteId },
+        create: { noteId, payload: JSON.parse(raw), updatedAt: new Date() },
+        update: { payload: JSON.parse(raw) },
+      });
+    } else if (cloud) {
       await put(`emergency-notepad-${noteId}.json`, raw, {
         access: "public", addRandomSuffix: false, allowOverwrite: !!note, ifMatch: etag,
       });
@@ -135,7 +175,7 @@ export async function POST(req: Request) {
       await fs.writeFile(temp, raw, { mode: 0o600 });
       await fs.rename(temp, target);
     }
-    return response({ noteId, isLocked, hasPassword: isLocked, updatedAt, syncedToCloud: cloud });
+    return response({ noteId, isLocked, hasPassword: isLocked, updatedAt, syncedToCloud: database || cloud });
   } catch (error) {
     console.error("[EMERGENCY_NOTEPAD_POST]", error);
     return response({ error: "Failed to save note" }, 503);

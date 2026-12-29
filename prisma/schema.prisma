@@ -86,3 +86,9 @@ model MedicalAttachment {
 
   @@index([ownerEmail])
 }
+
+model EmergencyNote {
+  noteId    String   @id @db.VarChar(64)
+  payload   Json
+  updatedAt DateTime @updatedAt
+}
