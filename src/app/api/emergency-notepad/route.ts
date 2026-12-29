@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put, head, BlobNotFoundError } from "@vercel/blob";
+import { put, get } from "@vercel/blob";
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import fs from "node:fs/promises";
@@ -36,17 +36,11 @@ async function read(noteId: string): Promise<{ note: Stored | null; etag?: strin
   let raw: unknown;
   let etag: string | undefined;
   if (cloud) {
-    const blob = await head(`emergency-notepad-${noteId}.json`).catch(error => {
-      if (error instanceof BlobNotFoundError) return null;
-      throw error;
-    });
-    if (!blob) return { note: null };
-    etag = blob.etag;
-    const result = await fetch(`${blob.url}?v=${encodeURIComponent(etag)}`, { cache: "no-store" });
-    if (!result.ok || result.headers.get("etag")?.replaceAll('"', '') !== etag.replaceAll('"', '')) {
-      throw new Error("Could not read the current note version");
-    }
-    raw = await result.json();
+    const result = await get(`emergency-notepad-${noteId}.json`, { access: "public" });
+    if (!result) return { note: null };
+    if (result.statusCode !== 200) throw new Error("Could not read the note body");
+    etag = result.blob.etag;
+    raw = await new Response(result.stream).json();
   } else {
     try {
       raw = JSON.parse(await fs.readFile(path.join(directory, `note-${noteId}.json`), "utf8"));
@@ -102,7 +96,8 @@ export async function GET(req: Request) {
       noteId, isLocked, hasPassword: isLocked, unlocked: !isLocked || !!data,
       content: data?.content ?? "", attachments: data?.attachments ?? [], updatedAt: note?.updatedAt,
     });
-  } catch {
+  } catch (error) {
+    console.error("[EMERGENCY_NOTEPAD_GET]", error);
     return response({ error: "Failed to read note" }, 503);
   }
 }
@@ -137,7 +132,8 @@ export async function POST(req: Request) {
       await fs.rename(temp, target);
     }
     return response({ noteId, isLocked, hasPassword: isLocked, updatedAt, syncedToCloud: cloud });
-  } catch {
+  } catch (error) {
+    console.error("[EMERGENCY_NOTEPAD_POST]", error);
     return response({ error: "Failed to save note" }, 503);
   }
 }
