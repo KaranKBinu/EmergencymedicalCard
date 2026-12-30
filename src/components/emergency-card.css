@@ -1,0 +1,58 @@
+.medical-card-container { position: relative; display: flex; width: 100%; min-width: 0; max-width: 100%; flex-direction: column; align-items: center; overflow: hidden; padding-block: 8px; contain: inline-size; }
+.medical-card-wrapper { position: relative; width: 480px; height: 304px; flex: none; transform-origin: top; border-radius: 24px; }
+.medical-card-wrapper[role="button"] { cursor: pointer; }
+.medical-card-wrapper[role="button"]:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 4px; }
+.medical-card-face { --card-text: #f8fbff; --card-muted: #adbfdb; --card-accent: #97c9ff; --card-line: #355073; --card-panel: #1b3150; --card-alert: #263854; --card-critical: #ffbec3; --card-critical-panel: #4b2c43; --card-critical-line: #a05967; height: 100%; width: 100%; overflow: hidden; border: 1px solid var(--card-line); border-radius: 24px; background: linear-gradient(135deg, #102039 0%, #172e50 58%, #223f60 100%); color: var(--card-text); box-shadow: inset 0 1px rgb(255 255 255 / .1), 0 16px 34px rgb(0 5 20 / .22); }
+.medical-card-face[data-card-theme="daylight"] { --card-text: #15263b; --card-muted: #50647c; --card-accent: #126294; --card-line: #afc7d8; --card-panel: #e8f3f8; --card-alert: #f0f5f7; --card-critical: #8b2432; --card-critical-panel: #fce8e9; --card-critical-line: #e8acb2; background: linear-gradient(135deg, #f9fdff 0%, #eaf4fa 62%, #dcecf3 100%); box-shadow: inset 0 1px rgb(255 255 255 / .8), 0 16px 34px rgb(11 44 72 / .15); }
+.medical-card-face[data-card-theme="ocean"] { --card-text: #f4fffc; --card-muted: #b1d8d1; --card-accent: #80e4cb; --card-line: #3a807f; --card-panel: #164b55; --card-alert: #1b4c55; --card-critical: #ffc2b4; --card-critical-panel: #543b46; --card-critical-line: #a76d70; background: linear-gradient(135deg, #0b343e 0%, #10515a 58%, #176c6a 100%); box-shadow: inset 0 1px rgb(255 255 255 / .1), 0 16px 34px rgb(0 29 32 / .22); }
+.medical-card-content { height: 100%; display: flex; flex-direction: column; gap: 9px; padding: 15px 18px 12px; }
+.medical-card-header { display: flex; height: 21px; flex: none; align-items: center; gap: 10px; border-bottom: 1px solid var(--card-line); padding-bottom: 8px; }
+.medical-card-brand { display: flex; align-items: center; gap: 4px; color: var(--card-accent); font-size: 12px; font-weight: 900; letter-spacing: -.035em; white-space: nowrap; }
+.medical-card-brand-id { color: var(--card-text); }
+.medical-card-header-label { flex: 1; color: var(--card-muted); font-size: 8px; font-weight: 800; letter-spacing: .13em; white-space: nowrap; }
+.medical-card-response { flex: none; border: 1px solid var(--card-critical-line); border-radius: 5px; padding: 3px 5px; background: var(--card-critical-panel); color: var(--card-critical); font-size: 7px; font-weight: 900; letter-spacing: .08em; white-space: nowrap; }
+.medical-card-identity { display: flex; min-height: 82px; align-items: center; gap: 12px; }
+.medical-card-photo { position: relative; display: grid; width: 76px; height: 76px; flex: none; place-items: center; overflow: hidden; border: 1px solid var(--card-line); border-radius: 14px; background: var(--card-panel); color: var(--card-muted); }
+.medical-card-photo-placeholder { position: absolute; inset: 0; display: grid; place-items: center; animation: card-shimmer 1.2s ease-in-out infinite alternate; }
+.medical-card-photo-image { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 180ms ease; }
+.medical-card-photo-image.is-ready { opacity: 1; }
+.medical-card-person { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.medical-card-kicker, .medical-card-section-label { color: var(--card-muted); font-size: 8px; font-weight: 900; letter-spacing: .13em; }
+.medical-card-person h3 { overflow: hidden; color: var(--card-text); font-size: 20px; font-weight: 850; line-height: 1.1; letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }
+.medical-card-dob { display: flex; align-items: center; gap: 4px; color: var(--card-muted); font-size: 9px; font-weight: 700; }
+.medical-card-contact-name { overflow: hidden; color: var(--card-muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.medical-card-contact-name strong { color: var(--card-text); }
+.medical-card-qr { display: flex; flex: none; flex-direction: column; align-items: center; gap: 3px; }
+.medical-card-qr-code { display: grid; width: 78px; height: 78px; place-items: center; border-radius: 12px; background: #fff; }
+.medical-card-qr-code svg { display: block; }
+.medical-card-qr > span { color: var(--card-accent); font-size: 7px; font-weight: 900; letter-spacing: .14em; }
+.medical-card-alerts { display: grid; min-height: 48px; grid-template-columns: 1fr 1fr; gap: 7px; }
+.medical-card-alert { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; border: 1px solid var(--card-line); border-radius: 10px; padding: 6px 9px; background: var(--card-alert); }
+.medical-card-alert strong { overflow: hidden; color: var(--card-text); font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.medical-card-alert-critical { border-color: var(--card-critical-line); background: var(--card-critical-panel); }
+.medical-card-alert-critical .medical-card-section-label, .medical-card-alert-critical strong { color: var(--card-critical); }
+.medical-card-actions { display: grid; min-height: 58px; grid-template-columns: 128px minmax(0, 1fr); gap: 8px; }
+.medical-card-blood, .medical-card-phone { display: flex; min-width: 0; align-items: center; gap: 9px; border-radius: 11px; padding: 8px 11px; }
+.medical-card-blood { border: 1px solid var(--card-critical-line); background: var(--card-critical-panel); color: var(--card-critical); }
+.medical-card-phone { border: 1px solid var(--card-line); background: var(--card-panel); color: var(--card-accent); }
+.medical-card-blood > div, .medical-card-phone > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.medical-card-blood span, .medical-card-phone span { font-size: 8px; font-weight: 900; letter-spacing: .1em; white-space: nowrap; }
+.medical-card-blood strong { font-size: 23px; font-weight: 900; line-height: 1; }
+.medical-card-phone strong { overflow: hidden; color: var(--card-text); font-size: 17px; font-weight: 900; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }
+.medical-card-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; border-top: 1px solid var(--card-line); padding-top: 6px; color: var(--card-muted); font-size: 7px; font-weight: 750; letter-spacing: .05em; white-space: nowrap; }
+.medical-card-back-heading { display: flex; min-height: 38px; align-items: center; gap: 9px; color: var(--card-accent); }
+.medical-card-back-heading > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.medical-card-back-heading span { font-size: 8px; font-weight: 900; letter-spacing: .12em; }
+.medical-card-back-heading strong { overflow: hidden; color: var(--card-text); font-size: 14px; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.medical-card-back-section { display: flex; min-height: 47px; flex-direction: column; gap: 5px; border: 1px solid var(--card-line); border-radius: 10px; padding: 8px 10px; background: var(--card-panel); }
+.medical-card-medications { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px; white-space: nowrap; }
+.medical-card-medications span { max-width: 140px; flex: none; overflow: hidden; border: 1px solid var(--card-line); border-radius: 5px; padding: 3px 6px; color: var(--card-text); font-size: 9px; font-weight: 750; text-overflow: ellipsis; }
+.medical-card-medications em { color: var(--card-muted); font-size: 10px; }
+.medical-card-notes { min-height: 0; flex: 1; }
+.medical-card-notes p { overflow: auto; color: var(--card-text); font-size: 11px; line-height: 1.4; }
+.medical-card-measures { display: grid; min-height: 35px; grid-template-columns: 1fr 1fr; gap: 8px; }
+.medical-card-measures > div { display: flex; align-items: center; gap: 6px; border: 1px solid var(--card-line); border-radius: 9px; padding: 6px 10px; background: var(--card-alert); color: var(--card-accent); }
+.medical-card-measures span { color: var(--card-muted); font-size: 8px; font-weight: 900; letter-spacing: .1em; }
+.medical-card-measures strong { margin-left: auto; color: var(--card-text); font-size: 11px; }
+@keyframes card-shimmer { from { opacity: .35; } to { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { .medical-card-photo-placeholder { animation: none; } .medical-card-photo-image { transition: none; } }

@@ -159,13 +159,18 @@ export default function RegisterForm() {
         setErrors(newErrors); // Update UI before async check
         
         setIsCheckingEmail(true);
-        const res = await checkEmailExists(value);
-        setIsCheckingEmail(false);
-        
-        if (res?.exists) {
-          setErrors(prev => ({ ...prev, email: "This email is already registered." }));
-          return;
+        try {
+          const res = await checkEmailExists(value);
+          if (res?.exists) {
+            setErrors(prev => ({ ...prev, email: "This email is already registered." }));
+            return;
+          }
+        } catch {
+          setErrors(prev => ({ ...prev, email: "Could not check this email. Please try again." }));
+        } finally {
+          setIsCheckingEmail(false);
         }
+        return;
       }
     }
 
@@ -375,6 +380,7 @@ export default function RegisterForm() {
 
     setErrors({});
     setLoading(true);
+    let navigating = false;
 
     // Combine dial code with phone
     const finalData = {
@@ -388,12 +394,13 @@ export default function RegisterForm() {
         toast.error(res.error);
       } else {
         toast.success("Account created successfully!");
+        navigating = true;
         router.push("/login");
       }
     } catch {
       toast.error("Registration failed.");
     } finally {
-      setLoading(false);
+      if (!navigating) setLoading(false);
     }
   };
 

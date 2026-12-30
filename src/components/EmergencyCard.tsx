@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Phone, Droplets, User, Activity, Scale, Ruler, Info, Calendar, Mars, Venus, Transgender } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Activity, Calendar, Droplets, Phone, Ruler, Scale, ShieldPlus, User } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import "./emergency-card.css";
+
+export type CardTheme = "midnight" | "daylight" | "ocean";
 
 interface EmergencyData {
   fullName: string;
@@ -21,354 +23,125 @@ interface EmergencyData {
   publicId?: string;
   dob?: string;
   gender?: string;
-  createdAt?: Date;
 }
 
-/* ── Card visual constants ── */
-const CARD_BG = 'linear-gradient(145deg, #151e37, #203063)';
-const CARD_SHADOW = 'none';
-
-const formatHeight = (h?: string) => {
-  if (!h) return "—";
-  const trimmed = h.trim();
+const formatHeight = (value?: string) => {
+  const trimmed = value?.trim();
   if (!trimmed) return "—";
-  if (trimmed.includes("cm") || trimmed.includes("ft") || trimmed.includes("'") || trimmed.includes("\"") || trimmed.includes("in") || trimmed.includes("m")) {
-    return trimmed;
-  }
-  const num = parseFloat(trimmed);
-  if (!isNaN(num)) {
-    if (num < 10) return `${trimmed} ft`;
-    return `${trimmed} cm`;
-  }
-  return trimmed;
+  if (/(cm|ft|in|m|'|\")/i.test(trimmed)) return trimmed;
+  const number = Number.parseFloat(trimmed);
+  return Number.isNaN(number) ? trimmed : `${trimmed} ${number < 10 ? "ft" : "cm"}`;
 };
 
-const formatWeight = (w?: string) => {
-  if (!w) return "—";
-  const trimmed = w.trim();
+const formatWeight = (value?: string) => {
+  const trimmed = value?.trim();
   if (!trimmed) return "—";
-  if (trimmed.toLowerCase().includes("kg") || trimmed.toLowerCase().includes("lbs") || trimmed.toLowerCase().includes("lb") || trimmed.toLowerCase().includes("g")) {
-    return trimmed;
-  }
-  const num = parseFloat(trimmed);
-  if (!isNaN(num)) {
-    if (num > 300) return `${trimmed} lbs`; // reasonable threshold to guess scale
-    return `${trimmed} kg`;
-  }
-  return trimmed;
+  if (/(kg|lbs?|g)/i.test(trimmed)) return trimmed;
+  const number = Number.parseFloat(trimmed);
+  return Number.isNaN(number) ? trimmed : `${trimmed} ${number > 300 ? "lbs" : "kg"}`;
 };
 
-/** Front face */
-function FrontContent({ data, publicUrl, priority = false }: { data: EmergencyData; publicUrl: string; priority?: boolean }) {
-  const [isImgLoading, setIsImgLoading] = useState(true);
-
-
+function CardHeader({ back = false }: { back?: boolean }) {
   return (
-    <div className="relative h-full flex flex-col p-5 gap-2.5 select-none">
-      {/* ── ROW 1: Premium Header ── */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="relative flex items-center justify-center">
-            <Activity className="w-4 h-4 text-indigo-400 animate-pulse" />
-            <span className="absolute w-3 h-3 bg-indigo-400/30 rounded-full animate-ping" />
-          </div>
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400 font-sans">Emergency Medical ID</span>
-        </div>
-      </div>
-
-      {/* ── ROW 2: Identity & QR ── */}
-      <div className="flex items-stretch gap-4 my-0.5">
-        {/* Photo with tech frame */}
-        <div className="relative shrink-0">
-          <div className="w-[76px] h-[76px] rounded-2xl overflow-hidden border-2 border-indigo-500/25 bg-slate-900/50 flex items-center justify-center shadow-lg shadow-indigo-500/5">
-            {data.photoUrl ? (
-              <div className="relative w-full h-full">
-                {isImgLoading && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 animate-pulse flex items-center justify-center">
-                    <User className="w-8 h-8 text-slate-600/50" />
-                  </div>
-                )}
-                <Image 
-                  src={data.photoUrl} 
-                  alt={data.fullName} 
-                  className={`w-full h-full object-cover transition-opacity duration-300 ${isImgLoading ? 'opacity-0' : 'opacity-100'}`}
-                  width={76}
-                  height={76}
-                  priority={priority}
-                  onLoad={() => setIsImgLoading(false)}
-                />
-              </div>
-            ) : (
-              <User className="w-9 h-9 text-slate-400" />
-            )}
-          </div>
-          {data.gender && (
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-slate-950 border border-indigo-500/30 flex items-center justify-center shadow-md">
-              {data.gender.toUpperCase() === "MALE" && <Mars className="w-4 h-4 text-blue-300" aria-label="Male" />}
-              {data.gender.toUpperCase() === "FEMALE" && <Venus className="w-4 h-4 text-pink-300" aria-label="Female" />}
-              {data.gender.toUpperCase() === "OTHER" && <Transgender className="w-4 h-4 text-purple-300" aria-label="Other Gender" />}
-            </div>
-          )}
-        </div>
-
-        {/* Name and Basic Info */}
-        <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-          <h3 className="text-xl font-extrabold text-white leading-tight tracking-tight truncate drop-shadow-sm font-sans">
-            {data.fullName}
-          </h3>
-          <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
-            {data.dob && (
-              <div className="flex items-center gap-1 bg-white/5 border border-white/10 px-2 py-0.5 rounded-md">
-                <Calendar className="w-3 h-3 text-indigo-300 shrink-0" />
-                <span className="text-[9px] font-semibold text-slate-300">{data.dob}</span>
-              </div>
-            )}
-            {data.emergencyName && (
-              <div className="flex items-center gap-1 bg-white/5 border border-white/10 px-2 py-0.5 rounded-md max-w-full">
-                <span className="text-[9px] text-slate-300 truncate">Contact: <strong className="text-white">{data.emergencyName}</strong></span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* QR Code Container */}
-        <div className="shrink-0 self-center flex flex-col items-center gap-1.5">
-          <div className="p-1.5 bg-white rounded-2xl shadow-lg border border-indigo-500/10">
-            <QRCodeSVG value={publicUrl} size={62} level="H" />
-          </div>
-          <span className="text-[7px] font-black uppercase tracking-[0.2em] text-indigo-400">Scan Profile</span>
-        </div>
-      </div>
-
-      {/* ── ROW 2.5: Front Allergies & Conditions ── */}
-      <div className="grid grid-cols-2 gap-3 my-0.5">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[7.5px] uppercase tracking-wider text-rose-300 font-extrabold">Allergies</span>
-          <div className="flex flex-wrap gap-1 max-h-[36px] overflow-y-auto pr-0.5 custom-scrollbar">
-            {data.allergies && data.allergies.length > 0
-              ? data.allergies.slice(0, 4).map(a => {
-                  const isMed = a.startsWith('💊 ');
-                  const label = isMed ? a.replace('💊 ', '') : a;
-                  return (
-                    <span key={a} className="px-1.5 py-0.5 rounded-[4px] text-[7.5px] font-bold bg-rose-500/10 text-rose-300 border border-rose-500/20 truncate max-w-[85px]">{label}</span>
-                  );
-                })
-              : <span className="text-[7.5px] text-slate-400 italic">None</span>
-            }
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-0.5 border-l border-white/5 pl-3">
-          <span className="text-[7.5px] uppercase tracking-wider text-indigo-300 font-extrabold">Conditions</span>
-          <div className="flex flex-wrap gap-1 max-h-[36px] overflow-y-auto pr-0.5 custom-scrollbar">
-            {data.medicalConditions && data.medicalConditions.length > 0
-              ? data.medicalConditions.slice(0, 4).map(c => (
-                  <span key={c} className="px-1.5 py-0.5 rounded-[4px] text-[7.5px] font-bold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 truncate max-w-[85px]">{c}</span>
-                ))
-              : <span className="text-[7.5px] text-slate-400 italic">None</span>
-            }
-          </div>
-        </div>
-      </div>
-
-      {/* ── Divider ── */}
-      <div className="h-[1px] w-full" style={{ background: 'linear-gradient(90deg, rgba(6,182,212,0), rgba(6,182,212,0.25), rgba(6,182,212,0))' }} />
-
-      {/* ── ROW 3: Vitals / Emergency Actions ── */}
-      <div className="flex items-stretch gap-3">
-        {/* Blood Group */}
-        <div className="flex flex-col items-center justify-center rounded-2xl px-4 py-2 shrink-0 bg-rose-500/10 border border-rose-500/30 shadow-inner">
-          <Droplets className="w-4 h-4 text-rose-400 mb-0.5 animate-pulse" />
-          <span className="text-2xl font-black text-rose-500 leading-none tracking-tight">{data.bloodGroup}</span>
-          <span className="text-[7px] uppercase tracking-[0.2em] text-rose-400 font-bold mt-1">Blood</span>
-        </div>
-
-        {/* Emergency Call Box */}
-        <div className="flex-1 flex flex-col justify-center rounded-2xl px-4 py-2 bg-gradient-to-r from-rose-950/20 to-red-950/20 border border-rose-500/30">
-          <span className="text-[7.5px] uppercase tracking-[0.2em] text-rose-400 font-extrabold mb-1">Emergency Call</span>
-          <div className="flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-rose-400 shrink-0 animate-bounce" />
-            <span className="text-[13.5px] font-black text-white tracking-tight leading-none">{data.emergencyPhone}</span>
-          </div>
-        </div>
-
-        {/* Height / Weight */}
-        <div className="flex gap-4 shrink-0 rounded-2xl px-4 py-2 bg-slate-900/50 border border-white/5">
-          <div className="flex flex-col justify-center gap-0.5">
-            <span className="text-[7px] uppercase tracking-widest text-slate-400 font-bold">Height</span>
-            <div className="flex items-center gap-1">
-              <Ruler className="w-3 h-3 text-indigo-400 shrink-0" />
-              <span className="text-xs font-bold text-white whitespace-nowrap">{formatHeight(data.height)}</span>
-            </div>
-          </div>
-          <div className="w-[1px] bg-white/10" />
-          <div className="flex flex-col justify-center gap-0.5">
-            <span className="text-[7px] uppercase tracking-widest text-slate-400 font-bold">Weight</span>
-            <div className="flex items-center gap-1">
-              <Scale className="w-3 h-3 text-indigo-400 shrink-0" />
-              <span className="text-xs font-bold text-white whitespace-nowrap">{formatWeight(data.weight)}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Bottom strip ── */}
-      <div className="mt-auto pt-2 flex items-center justify-between border-t border-white/5">
-        <span className="text-[8px] font-semibold text-slate-400">Secure Emergency Identity Card</span>
-        <span className="text-[8px] text-slate-400 font-medium">
-          REF: #{data.publicId?.substring(0, 8).toUpperCase() || 'SAMPLE'}
-        </span>
-      </div>
+    <div className="medical-card-header">
+      <div className="medical-card-brand"><Activity size={15} strokeWidth={2.5} aria-hidden="true" /><span>PULSE<span className="medical-card-brand-id">ID</span></span></div>
+      <span className="medical-card-header-label">{back ? "MEDICAL DETAILS" : "EMERGENCY MEDICAL CARD"}</span>
+      <span className="medical-card-response">FIRST RESPONSE</span>
     </div>
   );
 }
 
-/** Back face */
+function FrontContent({ data, publicUrl, priority }: { data: EmergencyData; publicUrl: string; priority: boolean }) {
+  const [imageState, setImageState] = useState<"loading" | "ready" | "error">("loading");
+  const allergies = data.allergies?.filter(Boolean) ?? [];
+  const conditions = data.medicalConditions?.filter(Boolean) ?? [];
+
+  return (
+    <div className="medical-card-content">
+      <CardHeader />
+      <div className="medical-card-identity">
+        <div className="medical-card-photo">
+          {data.photoUrl && imageState !== "error" ? (
+            <>
+              {imageState === "loading" && <div className="medical-card-photo-placeholder" aria-hidden="true"><User size={28} /></div>}
+              <Image src={data.photoUrl} alt={data.fullName} width={76} height={76} priority={priority} className={imageState === "ready" ? "medical-card-photo-image is-ready" : "medical-card-photo-image"} onLoad={() => setImageState("ready")} onError={() => setImageState("error")} />
+            </>
+          ) : <User size={34} aria-hidden="true" />}
+        </div>
+        <div className="medical-card-person">
+          <span className="medical-card-kicker">CARD HOLDER</span>
+          <h3 title={data.fullName}>{data.fullName}</h3>
+          {data.dob && <span className="medical-card-dob"><Calendar size={11} aria-hidden="true" /> DOB {data.dob}</span>}
+          <span className="medical-card-contact-name" title={data.emergencyName}>Contact: <strong>{data.emergencyName || "Not recorded"}</strong></span>
+        </div>
+        <div className="medical-card-qr">
+          <div className="medical-card-qr-code"><QRCodeSVG value={publicUrl || "PulseID"} size={66} level="H" /></div>
+          <span>SCAN PROFILE</span>
+        </div>
+      </div>
+
+      <div className="medical-card-alerts">
+        <div className="medical-card-alert medical-card-alert-critical">
+          <span className="medical-card-section-label">ALLERGIES</span>
+          <strong title={allergies.join(", ")}>{allergies.length ? allergies.slice(0, 2).map(a => a.replace(/^💊\s*/, "")).join(" · ") : "None recorded"}{allergies.length > 2 ? ` +${allergies.length - 2}` : ""}</strong>
+        </div>
+        <div className="medical-card-alert">
+          <span className="medical-card-section-label">CONDITIONS</span>
+          <strong title={conditions.join(", ")}>{conditions.length ? conditions.slice(0, 2).join(" · ") : "None recorded"}{conditions.length > 2 ? ` +${conditions.length - 2}` : ""}</strong>
+        </div>
+      </div>
+
+      <div className="medical-card-actions">
+        <div className="medical-card-blood"><Droplets size={18} aria-hidden="true" /><div><span>BLOOD TYPE</span><strong>{data.bloodGroup || "—"}</strong></div></div>
+        <div className="medical-card-phone"><Phone size={19} aria-hidden="true" /><div><span>EMERGENCY PHONE</span><strong title={data.emergencyPhone}>{data.emergencyPhone || "Not recorded"}</strong></div></div>
+      </div>
+      <div className="medical-card-footer"><span>MEDICAL INFORMATION • KEEP ACCESSIBLE</span><span>REF {data.publicId?.slice(0, 8).toUpperCase() || "SAMPLE"}</span></div>
+    </div>
+  );
+}
+
 function BackContent({ data }: { data: EmergencyData }) {
+  const medications = data.currentMedications?.filter(Boolean) ?? [];
   return (
-    <div className="relative h-full flex flex-col p-5 gap-3 select-none">
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-indigo-400" />
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-indigo-400">Medical History &amp; Medications</span>
-        </div>
-      </div>
-
-      {/* ── Current Medications ── */}
-      <div className="flex flex-col gap-1 my-1">
-        <span className="text-[8px] uppercase tracking-[0.15em] text-indigo-300 font-extrabold">Current Medications</span>
-        <div className="flex flex-wrap gap-1 content-start max-h-[56px] overflow-y-auto pr-1 custom-scrollbar">
-          {data.currentMedications && data.currentMedications.length > 0
-            ? data.currentMedications.slice(0, 12).map(m => (
-                <span key={m} className="px-2 py-0.5 rounded-md text-[8px] font-bold border bg-indigo-500/10 text-indigo-300 border-indigo-500/25 shadow-sm">{m}</span>
-              ))
-            : <span className="text-[9px] text-slate-400 italic">No medications recorded</span>
-          }
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div className="h-[1px] w-full" style={{ background: 'linear-gradient(90deg, rgba(6,182,212,0), rgba(6,182,212,0.25), rgba(6,182,212,0))' }} />
-
-      {/* Notes / Meds */}
-      <div className="flex-1 min-h-0 flex flex-col gap-1.5">
-        <div className="flex items-center gap-1.5">
-          <Info className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="text-[8px] font-extrabold uppercase tracking-[0.15em] text-indigo-300">Notes &amp; Special Instructions</span>
-        </div>
-        <div className="flex-1 rounded-xl p-3 overflow-y-auto bg-slate-950/45 border border-white/5 custom-scrollbar">
-          <p className={`leading-relaxed text-slate-300 font-medium ${
-            (data.medications?.length || 0) > 150 ? 'text-[9.5px]' : 'text-[10.5px]'
-          }`}>
-            {data.medications || "No special instructions noted."}
-          </p>
-        </div>
-      </div>
-
-      {/* Bottom bar */}
-      <div className="flex items-center justify-between pt-2 border-t border-white/5">
-        <span className="text-[8px] font-semibold text-slate-400">Scan QR Code on front for active updates</span>
-        <span className="text-[8px] text-slate-400 font-medium">EMERGENCY FIRST RESPONSE</span>
-      </div>
+    <div className="medical-card-content">
+      <CardHeader back />
+      <div className="medical-card-back-heading"><ShieldPlus size={17} aria-hidden="true" /><div><span>MEDICAL RECORD</span><strong title={data.fullName}>{data.fullName}</strong></div></div>
+      <div className="medical-card-back-section"><span className="medical-card-section-label">CURRENT MEDICATIONS</span><div className="medical-card-medications">{medications.length ? medications.map(m => <span key={m} title={m}>{m}</span>) : <em>None recorded</em>}</div></div>
+      <div className="medical-card-back-section medical-card-notes"><span className="medical-card-section-label">SPECIAL INSTRUCTIONS</span><p>{data.medications || "No special instructions noted."}</p></div>
+      <div className="medical-card-measures"><div><Ruler size={14} aria-hidden="true" /><span>HEIGHT</span><strong>{formatHeight(data.height)}</strong></div><div><Scale size={14} aria-hidden="true" /><span>WEIGHT</span><strong>{formatWeight(data.weight)}</strong></div></div>
+      <div className="medical-card-footer"><span>SCAN THE QR CODE ON THE FRONT FOR CURRENT DETAILS</span><span>REF {data.publicId?.slice(0, 8).toUpperCase() || "SAMPLE"}</span></div>
     </div>
   );
 }
 
-/* ══════════════════════════════════════════════
-   Main component
- ══════════════════════════════════════════════ */
-export default function EmergencyCard({ data, forcedSide, priority = false, disableResponsive = false, innerRef }: { data: EmergencyData; forcedSide?: 'front' | 'back'; priority?: boolean; disableResponsive?: boolean; innerRef?: React.RefObject<HTMLDivElement | null> }) {
-  const [isFlipped, setIsFlipped]   = useState(false);
-  const currentFlipped              = forcedSide ? (forcedSide === 'back') : isFlipped;
+export default function EmergencyCard({ data, theme = "midnight", forcedSide, priority = false, disableResponsive = false, innerRef }: { data: EmergencyData; theme?: CardTheme; forcedSide?: "front" | "back"; priority?: boolean; disableResponsive?: boolean; innerRef?: React.RefObject<HTMLDivElement | null> }) {
+  const [isFlipped, setIsFlipped] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [measuredScale, setScale]           = useState(1);
-  const containerRef                = useRef<HTMLDivElement>(null);
-
+  const [measuredScale, setScale] = useState(1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const currentFlipped = forcedSide ? forcedSide === "back" : isFlipped;
   const scale = disableResponsive ? 1 : measuredScale;
-  const publicUrl = isMounted && typeof window !== "undefined"
-    ? `${window.location.origin}/v/${encodeURIComponent(data.publicId || 'sample-id')}`
-    : "";
+  const publicUrl = isMounted ? `${window.location.origin}/v/${encodeURIComponent(data.publicId || "sample-id")}` : "";
 
   useEffect(() => {
     const mount = requestAnimationFrame(() => setIsMounted(true));
-
-    if (disableResponsive) {
-      return () => cancelAnimationFrame(mount);
-    }
-
-    const container = containerRef.current;
-    const observer = new ResizeObserver(([entry]) => {
-      setScale(Math.min(1, entry.contentRect.width / 480));
-    });
-    if (container) observer.observe(container);
-
-    return () => {
-      cancelAnimationFrame(mount);
-      observer.disconnect();
-    };
+    if (disableResponsive) return () => cancelAnimationFrame(mount);
+    const observer = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / 480)));
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => { cancelAnimationFrame(mount); observer.disconnect(); };
   }, [disableResponsive]);
 
-  const wrapperStyle: React.CSSProperties = {
-    transform: `scale(${scale})`,
-    marginBottom: -304 * (1 - scale),
-    boxShadow: CARD_SHADOW,
-  };
+  const wrapperStyle: React.CSSProperties = { transform: `scale(${scale})`, marginBottom: -304 * (1 - scale) };
+  const face = (side: "front" | "back") => <div className="medical-card-face" data-card-theme={theme}>{side === "front" ? <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} /> : <BackContent data={data} />}</div>;
 
-  /* ── Static (forcedSide) ── */
-  if (forcedSide) {
-    return (
-      <div ref={containerRef} className="relative flex w-full flex-col items-center py-2 overflow-hidden">
-        <div
-          ref={innerRef}
-          className="relative w-[480px] h-[304px] rounded-[2rem] origin-top shrink-0"
-          style={wrapperStyle}
-        >
-          <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-indigo-500/25 text-white" style={{ background: CARD_BG }}>
-            {forcedSide === 'front'
-              ? <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
-              : <BackContent data={data} />
-            }
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (forcedSide) return <div ref={containerRef} className="medical-card-container"><div ref={innerRef} className="medical-card-wrapper" style={wrapperStyle}>{face(forcedSide)}</div></div>;
 
-  /* ── Interactive flip ── */
   return (
-    <div ref={containerRef} className="relative flex w-full flex-col items-center py-2 overflow-hidden">
-      <div
-        className="ui-flip-hint relative w-[480px] h-[304px] cursor-pointer perspective-1000 rounded-[2rem] origin-top shrink-0 focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-accent"
-        style={wrapperStyle}
-        role="button"
-        tabIndex={0}
-        aria-label={currentFlipped ? "Show front of emergency card" : "Show back of emergency card"}
-        onClick={() => setIsFlipped(value => !value)}
-        onKeyDown={event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            setIsFlipped(value => !value);
-          }
-        }}
-      >
-        <div
-          className="card-turn relative w-full h-full"
-          data-flipped={currentFlipped}
-        >
-          {/* FRONT */}
-          <div aria-hidden={currentFlipped} className="card-face absolute inset-0">
-            <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-indigo-500/25 text-white" style={{ background: CARD_BG }}>
-              <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} />
-            </div>
-          </div>
-
-          {/* BACK */}
-          <div aria-hidden={!currentFlipped} className="card-face card-back absolute inset-0">
-            <div className="relative h-full w-full rounded-[2rem] overflow-hidden border border-indigo-500/25 text-white" style={{ background: CARD_BG }}>
-              <BackContent data={data} />
-            </div>
-          </div>
+    <div ref={containerRef} className="medical-card-container">
+      <div className="medical-card-wrapper ui-flip-hint perspective-1000" style={wrapperStyle} role="button" tabIndex={0} aria-label={currentFlipped ? "Show front of emergency card" : "Show back of emergency card"} onClick={() => setIsFlipped(value => !value)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsFlipped(value => !value); } }}>
+        <div className="card-turn relative h-full w-full" data-flipped={currentFlipped}>
+          <div aria-hidden={currentFlipped} className="card-face absolute inset-0">{face("front")}</div>
+          <div aria-hidden={!currentFlipped} className="card-face card-back absolute inset-0">{face("back")}</div>
         </div>
       </div>
       <p aria-hidden="true" className="mt-2 text-sm text-muted-foreground">Tap or press Enter to flip</p>

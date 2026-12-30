@@ -23,6 +23,7 @@ export default function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    let navigating = false;
     
     try {
       const res = await signIn("credentials", {
@@ -35,13 +36,14 @@ export default function LoginForm() {
         toast.error("Invalid email or password");
       } else {
         toast.success("Welcome back!");
+        navigating = true;
         router.push("/dashboard");
         router.refresh();
       }
     } catch {
       toast.error("Login failed.");
     } finally {
-      setLoading(false);
+      if (!navigating) setLoading(false);
     }
   };
 

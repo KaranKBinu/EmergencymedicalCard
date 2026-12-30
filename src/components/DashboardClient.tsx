@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import EmergencyCard from "@/components/EmergencyCard";
-import { Download, Share2, Edit3, Shield, LogOut, Droplets, Calendar, Phone, Activity, ChevronDown, FileText, Image as ImageIcon, ExternalLink } from "lucide-react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import EmergencyCard, { type CardTheme } from "@/components/EmergencyCard";
+import { Download, Share2, Edit3, Shield, LogOut, Droplets, Calendar, Phone, Activity, ChevronDown, FileText, Image as ImageIcon, ExternalLink, Loader2, Moon, Sun, Waves } from "lucide-react";
 import toast from "react-hot-toast";
 import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
@@ -10,8 +10,29 @@ import { flushSync } from "react-dom";
 
 const EditRecordModal = dynamic(
   () => import("@/components/EditRecordModal"),
-  { ssr: false, loading: () => <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto w-fit rounded-xl border border-border bg-card px-4 py-3">Opening medical record…</div> }
+  { ssr: false, loading: () => <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-lg"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Opening medical record…</div> }
 );
+
+const cardThemes: { id: CardTheme; label: string; icon: typeof Moon }[] = [
+  { id: "midnight", label: "Midnight", icon: Moon },
+  { id: "daylight", label: "Daylight", icon: Sun },
+  { id: "ocean", label: "Ocean", icon: Waves },
+];
+
+const cardThemeStorageKey = "pulseid-card-theme";
+const getCardTheme = (): CardTheme => {
+  const saved = window.localStorage.getItem(cardThemeStorageKey);
+  return saved === "daylight" || saved === "ocean" ? saved : "midnight";
+};
+const getServerCardTheme = (): CardTheme => "midnight";
+const subscribeCardTheme = (notify: () => void) => {
+  window.addEventListener("storage", notify);
+  window.addEventListener("pulseid-card-theme-change", notify);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener("pulseid-card-theme-change", notify);
+  };
+};
 
 export default function DashboardClient({ initialData }: { initialData: import("@/lib/profile").DashboardData }) {
   const editTrigger = useRef<HTMLButtonElement>(null);
@@ -20,6 +41,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
   const dropdownRef = useRef<HTMLDivElement>(null);
   const exporting = useRef(false);
   const [isExporting, setIsExporting] = useState(false);
+  const cardTheme = useSyncExternalStore(subscribeCardTheme, getCardTheme, getServerCardTheme);
   const frontRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const missingFields = [
@@ -31,6 +53,11 @@ export default function DashboardClient({ initialData }: { initialData: import("
     ["Gender", initialData.gender],
   ].filter(([, value]) => !value).map(([label]) => label);
   const isProfileIncomplete = missingFields.length > 0;
+
+  const chooseCardTheme = (theme: CardTheme) => {
+    window.localStorage.setItem(cardThemeStorageKey, theme);
+    window.dispatchEvent(new Event("pulseid-card-theme-change"));
+  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -48,9 +75,19 @@ export default function DashboardClient({ initialData }: { initialData: import("
     exporting.current = true;
     try {
       flushSync(() => setIsExporting(true));
-      // Let the export faces mount and render their QR code before capture.
+      // Let export faces and photos render before capture.
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       if (!frontRef.current || !backRef.current) throw new Error("Card preview unavailable");
+      let imageTimeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          Promise.all(Array.from(frontRef.current.querySelectorAll("img")).map(image => image.decode().catch(() => undefined))),
+          new Promise<never>((_, reject) => { imageTimeout = setTimeout(() => reject(new Error("Card photo timed out")), 8000); }),
+        ]);
+      } finally {
+        clearTimeout(imageTimeout);
+      }
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       await capture(frontRef.current, backRef.current);
     } finally {
       exporting.current = false;
@@ -223,7 +260,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-12">
-          <div className="lg:col-span-2 space-y-6 sm:space-y-8">
+          <div className="min-w-0 lg:col-span-2 space-y-6 sm:space-y-8">
             <div className="space-y-1 sm:space-y-2">
               <h1 className="text-3xl sm:text-4xl font-black font-heading tracking-tight leading-tight text-white">Your emergency card</h1>
               <p className="text-white/50 text-sm font-medium">{isProfileIncomplete ? 'Complete your profile to share or download your card.' : 'Preview, download or share your emergency card.'}</p>
@@ -243,9 +280,20 @@ export default function DashboardClient({ initialData }: { initialData: import("
               )}
             </div>
 
-            <div className="bg-card rounded-[2.5rem] sm:rounded-[3rem] p-4 sm:p-8 flex flex-col items-center border border-white/8 shadow-2xl shadow-black/30 w-full overflow-hidden">
+            <div className="min-w-0 bg-card rounded-[2.5rem] sm:rounded-[3rem] p-4 sm:p-8 flex flex-col items-center border border-white/8 shadow-2xl shadow-black/30 w-full overflow-hidden">
               <div className="w-full max-w-[480px]">
-                <EmergencyCard data={initialData} />
+                <EmergencyCard data={initialData} theme={cardTheme} />
+              </div>
+
+              <div className="mt-3 w-full max-w-md" role="group" aria-label="Card color theme">
+                <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Card color theme</p>
+                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-background/70 p-1.5">
+                  {cardThemes.map(({ id, label, icon: Icon }) => (
+                    <button key={id} type="button" aria-pressed={cardTheme === id} disabled={isExporting} onClick={() => chooseCardTheme(id)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-colors disabled:cursor-wait ${cardTheme === id ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+                      <Icon className="h-4 w-4" aria-hidden="true" />{label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-col gap-4 w-full max-w-md mt-4 sm:mt-8">
@@ -257,8 +305,8 @@ export default function DashboardClient({ initialData }: { initialData: import("
                     disabled={isProfileIncomplete || isExporting}
                     className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-colors shadow-[0_10px_20px_-10px_rgba(67,88,217,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-indigo-700'}`}
                   >
-                    <Download className="w-5 h-5" />
-                    <span>Download Your Card</span>
+                    {isExporting ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Download className="w-5 h-5" />}
+                    <span>{isExporting ? "Preparing card…" : "Download Your Card"}</span>
                     <ChevronDown className={`w-5 h-5 ml-1 transition-transform duration-300 ${isDownloadOpen ? 'rotate-180' : ''}`} />
                   </button>
 
@@ -335,10 +383,10 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
               {isExporting && <div aria-hidden="true" className="fixed -left-[4000px] top-0 pointer-events-none opacity-0">
                 <div style={{ width: '480px' }}>
-                  <EmergencyCard data={initialData} forcedSide="front" priority={true} disableResponsive={true} innerRef={frontRef} />
+                  <EmergencyCard data={initialData} theme={cardTheme} forcedSide="front" priority={true} disableResponsive={true} innerRef={frontRef} />
                 </div>
                 <div style={{ width: '480px' }} className="mt-4">
-                  <EmergencyCard data={initialData} forcedSide="back" priority={true} disableResponsive={true} innerRef={backRef} />
+                  <EmergencyCard data={initialData} theme={cardTheme} forcedSide="back" priority={true} disableResponsive={true} innerRef={backRef} />
                 </div>
               </div>}
             </div>
