@@ -30,7 +30,7 @@ export default function PublicDocumentPreview({ name, url }: { name: string; url
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-3 sm:p-6"
+          className="ui-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-3 sm:p-6"
           onClick={() => setOpen(false)}
           role="presentation"
         >
@@ -39,7 +39,7 @@ export default function PublicDocumentPreview({ name, url }: { name: string; url
             aria-modal="true"
             aria-label={`Preview ${name}`}
             onClick={event => event.stopPropagation()}
-            className="flex h-[min(88dvh,900px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+            className="ui-modal-panel flex h-[min(88dvh,900px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
             <header className="flex min-h-14 items-center gap-2 border-b border-border px-3 sm:px-5">
               <span className="min-w-0 flex-1 truncate font-heading text-sm font-bold text-foreground">{name}</span>

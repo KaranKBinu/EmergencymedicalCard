@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Manrope } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import InteractionFeedback from "@/components/InteractionFeedback";
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--type-body" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--type-heading" });
@@ -38,7 +39,17 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${dmSans.variable} ${manrope.variable}`}>
       <body className="font-sans antialiased">
-        <Toaster position="top-center" containerStyle={{ top: "max(16px, env(safe-area-inset-top))" }} />
+        <InteractionFeedback />
+        <Toaster
+          position="top-center"
+          containerStyle={{ top: "max(16px, env(safe-area-inset-top))" }}
+          toastOptions={{
+            className: "ui-toast",
+            style: { background: "#18213a", color: "#f5f7ff", border: "1px solid #374464", borderRadius: "14px" },
+            success: { iconTheme: { primary: "#a8b8ff", secondary: "#18213a" } },
+            error: { iconTheme: { primary: "#f87171", secondary: "#18213a" } },
+          }}
+        />
         <main className="app-shell">
           {children}
         </main>

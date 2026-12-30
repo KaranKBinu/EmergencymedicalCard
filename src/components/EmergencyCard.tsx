@@ -339,7 +339,7 @@ export default function EmergencyCard({ data, forcedSide, priority = false, disa
   return (
     <div ref={containerRef} className="relative flex w-full flex-col items-center py-2 overflow-hidden">
       <div
-        className="relative w-[480px] h-[304px] cursor-pointer perspective-1000 rounded-[2rem] origin-top shrink-0 focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-accent"
+        className="ui-flip-hint relative w-[480px] h-[304px] cursor-pointer perspective-1000 rounded-[2rem] origin-top shrink-0 focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-accent"
         style={wrapperStyle}
         role="button"
         tabIndex={0}

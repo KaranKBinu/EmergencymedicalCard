@@ -422,7 +422,7 @@ function NoteEditor({ noteId }: { noteId: string }) {
           {/* Sync & Lock Action Controls */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {/* Sync Badge */}
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/80 border border-slate-700">
+            <div key={syncStatus} role="status" aria-live="polite" className="ui-status-in flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/80 border border-slate-700">
               {syncStatus === "synced" && (
                 <>
                   <Cloud className="w-4 h-4 text-emerald-400" />
@@ -758,19 +758,20 @@ function NoteEditor({ noteId }: { noteId: string }) {
 
       {/* Lock / Password Settings Modal */}
       {showLockModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-5 animate-in fade-in zoom-in-95">
+        <div className="ui-modal-backdrop fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="note-lock-heading" className="ui-modal-panel w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-blue-500/10 border border-blue-500/30 rounded-xl text-blue-400">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg font-bold text-white">
+                <h3 id="note-lock-heading" className="text-lg font-bold text-white">
                   {hasPassword ? "Password Lock Settings" : "Set Password Lock"}
                 </h3>
               </div>
               <button
                 onClick={() => setShowLockModal(false)}
+                aria-label="Close password settings"
                 className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
               >
                 <X className="w-5 h-5" />

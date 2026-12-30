@@ -202,7 +202,7 @@ export default async function Home() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
   return (
-    <div className="bg-card p-6 sm:p-8 rounded-3xl border border-white/10 hover:border-indigo-400/30 transition-colors duration-300 cursor-default group">
+    <div className="ui-card-hover bg-card p-6 sm:p-8 rounded-3xl border border-white/10 cursor-default group">
       <div className="w-12 h-12 rounded-2xl border border-white/10 flex items-center justify-center mb-6 group-hover:border-indigo-400/30 transition-colors" style={{background: 'rgba(255,255,255,0.08)'}}>
         {icon}
       </div>

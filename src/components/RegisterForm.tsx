@@ -431,7 +431,7 @@ export default function RegisterForm() {
             {[1, 2, 3, 4].map((s) => (
               <div
                 key={s}
-                className={`h-1.5 rounded-full transition-colors duration-150 ${step === s ? "w-10 bg-primary" : step > s ? "w-4 bg-primary/40" : "w-2 bg-white/10"
+                className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out ${step === s ? "w-10 bg-primary" : step > s ? "w-4 bg-primary/40" : "w-2 bg-white/10"
                   }`}
               />
             ))}
@@ -548,7 +548,7 @@ export default function RegisterForm() {
                     {isGenderOpen && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setIsGenderOpen(false)} />
-                        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="ui-popover absolute top-full left-0 right-0 z-50 mt-1.5 bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
                           <div className="p-2 flex flex-col gap-1">
                             {["MALE", "FEMALE", "OTHER"].map((g) => (
                               <button
@@ -668,7 +668,7 @@ export default function RegisterForm() {
                     {isBloodGroupOpen && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setIsBloodGroupOpen(false)} />
-                        <div className="absolute top-full left-0 right-0 z-50 mt-1.5 bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="ui-popover absolute top-full left-0 right-0 z-50 mt-1.5 bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
                           <div className="p-2 grid grid-cols-4 gap-1.5">
                             {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Oh (Bombay)", "Unknown"].map(bg => (
                               <button
@@ -837,7 +837,7 @@ export default function RegisterForm() {
                           />
 
                           {/* Dropdown Menu */}
-                          <div className="absolute bottom-full left-0 mb-2 z-50 w-64 max-h-60 overflow-y-auto bg-slate-950 border border-white/10 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200 text-white">
+                          <div className="ui-popover absolute bottom-full left-0 mb-2 z-50 w-64 max-h-60 overflow-y-auto bg-slate-950 border border-white/10 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5 text-white">
                             {/* Search bar inside dropdown */}
                             <div className="sticky top-0 bg-slate-950 pb-1.5 border-b border-white/10 z-10">
                               <input
@@ -947,7 +947,7 @@ export default function RegisterForm() {
           justify-content: center;
           gap: 0.5rem;
           transition: background-color 140ms, transform 100ms;
-          box-shadow: 0 10px 20px -10px rgba(14, 165, 233, 0.3);
+          box-shadow: 0 10px 20px -10px rgba(67, 88, 217, 0.35);
         }
         .btn-next:hover {
           opacity: 0.9;

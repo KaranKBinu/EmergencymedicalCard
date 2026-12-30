@@ -255,7 +255,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   onKeyDown={event => { if (event.key === "Escape") setIsDownloadOpen(false); }}
                   onClick={() => !isProfileIncomplete && setIsDownloadOpen(!isDownloadOpen)}
                     disabled={isProfileIncomplete || isExporting}
-                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-colors shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-indigo-700'}`}
+                    className={`w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary text-white rounded-2xl text-sm font-bold transition-colors shadow-[0_10px_20px_-10px_rgba(67,88,217,0.4)] ${isDownloadOpen ? 'ring-2 ring-primary/50' : ''} ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'cursor-pointer hover:bg-indigo-700'}`}
                   >
                     <Download className="w-5 h-5" />
                     <span>Download Your Card</span>
@@ -264,7 +264,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
 
                     {isDownloadOpen && (
                       <div
-                        className="motion-enter mt-2 w-full p-2 bg-card border border-white/10 rounded-[1.5rem] shadow-2xl z-[60] overflow-hidden"
+                        className="ui-popover mt-2 w-full p-2 bg-card border border-white/10 rounded-[1.5rem] shadow-2xl z-[60] overflow-hidden"
                       >
                         <div className="flex flex-col gap-1">
                           <button
@@ -414,7 +414,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
               </button>
             </div>
 
-            <div className="border border-indigo-400/12 rounded-[2.5rem] p-8 relative overflow-hidden group shadow-2xl shadow-black/30" style={{background: 'rgba(14,165,233,0.05)'}}>
+            <div className="ui-card-hover border border-indigo-400/12 rounded-[2.5rem] p-8 relative overflow-hidden group shadow-2xl shadow-black/30" style={{background: 'rgba(168,184,255,0.06)'}}>
               
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-100 flex items-center justify-center">
@@ -431,7 +431,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                 <button 
                   onClick={() => !isProfileIncomplete && window.open(`${window.location.origin}/v/${encodeURIComponent(initialData.publicId)}`, '_blank', 'noopener,noreferrer')}
                   disabled={isProfileIncomplete}
-                  className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(14,165,233,0.4)] transition-colors flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-indigo-700 cursor-pointer'}`}
+                  className={`w-full py-4 bg-primary text-white text-xs font-bold rounded-2xl shadow-[0_10px_20px_-10px_rgba(67,88,217,0.4)] transition-colors flex items-center justify-center gap-2 ${isProfileIncomplete ? 'opacity-50 grayscale cursor-not-allowed shadow-none' : 'hover:bg-indigo-700 cursor-pointer'}`}
                 >
                   Preview public profile <ExternalLink className="w-4 h-4" />
                 </button>

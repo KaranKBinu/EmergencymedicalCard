@@ -158,23 +158,101 @@
 }
 
 
-:where(button, a, [role="button"]) {
+:where(button, a[href], [role="button"]) {
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgb(168 184 255 / 0.22);
-  transition-duration: 140ms;
 }
 
-:where(button, a, [role="button"]):active:not(:disabled) {
-  filter: brightness(0.86);
+button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"]) {
+  transition-property: scale, transform, filter, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 170ms;
+  transition-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+
+:where(button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"])):active {
+  scale: 0.965;
+  filter: brightness(0.9);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"])):hover {
+    scale: 1.01;
+  }
+
+  .ui-card-hover:hover {
+    transform: translateY(-3px);
+    border-color: rgb(168 184 255 / 0.34);
+  }
 }
 
 .motion-enter {
-  animation: panel-in 140ms ease-out both;
+  animation: panel-in 180ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
 @keyframes panel-in {
-  from { opacity: 0.75; translate: 0 4px; }
+  from { opacity: 0.6; translate: 0 6px; }
   to { opacity: 1; translate: 0 0; }
+}
+
+.ui-modal-backdrop {
+  animation: backdrop-in 180ms ease-out both;
+}
+
+.ui-modal-panel {
+  animation: modal-in 220ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ui-dialog[open]::backdrop {
+  animation: backdrop-in 180ms ease-out both;
+}
+
+.ui-popover {
+  transform-origin: top center;
+  animation: popover-in 160ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ui-popover.bottom-full {
+  transform-origin: bottom center;
+  animation-name: popover-up;
+}
+
+.ui-status-in {
+  animation: panel-in 180ms ease-out both;
+}
+
+.ui-card-hover {
+  transition: transform 180ms cubic-bezier(.2, .8, .2, 1), border-color 180ms ease;
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes popover-up {
+  from { opacity: 0; transform: translateY(5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-flip-hint:hover {
+    filter: brightness(1.07);
+  }
+}
+
+.ui-toast {
+  box-shadow: 0 14px 36px rgb(4 8 22 / 0.35);
+  animation: panel-in 180ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .card-face {
@@ -203,12 +281,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-enter {
+  .motion-enter, .ui-modal-backdrop, .ui-modal-panel, .ui-popover, .ui-status-in,
+  .ui-dialog[open]::backdrop, .ui-toast, .link-pending {
     animation: none;
   }
 
-  :where(button, a, [role="button"]) {
-    transition-duration: 0ms;
+  button:not(:disabled), a[href], [role="button"], .ui-card-hover {
+    scale: 1;
+    transition-duration: 0ms !important;
   }
 }
 
@@ -216,5 +296,12 @@
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: var(--color-accent);
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+  background-size: 200% 100%;
+  animation: link-progress 900ms ease-in-out infinite;
+}
+
+@keyframes link-progress {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
 }

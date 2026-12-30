@@ -240,10 +240,10 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             if (activePreview) setActivePreview(null);
             else if (!loading) closeEditor();
           }}
-          className="fixed inset-0 m-auto bg-transparent p-0 w-full h-dvh max-w-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:p-0 max-h-none sm:w-[95vw] sm:max-w-7xl sm:h-[90dvh] backdrop:bg-slate-950/85 text-white"
+          className="ui-dialog fixed inset-0 m-auto bg-transparent p-0 w-full h-dvh max-w-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:p-0 max-h-none sm:w-[95vw] sm:max-w-7xl sm:h-[90dvh] backdrop:bg-slate-950/85 text-white"
         >
           <div
-            className="motion-enter bg-card relative w-full h-full sm:h-full sm:w-full sm:max-w-7xl border-0 sm:border-2 border-indigo-500/25 rounded-none sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col z-10"
+            className="ui-modal-panel bg-card relative w-full h-full sm:h-full sm:w-full sm:max-w-7xl border-0 sm:border-2 border-indigo-500/25 rounded-none sm:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col z-10"
           >
             {/* Absolute Floating Close Button at Top Right of Modal */}
             <button 
@@ -880,11 +880,11 @@ export default function EditRecordModal({ isOpen, onClose, initialData }: EditRe
             <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 md:p-10">
               <div
                 onClick={() => setActivePreview(null)}
-                className="fixed inset-0 bg-slate-950/75 "
+                className="ui-modal-backdrop fixed inset-0 bg-slate-950/75 "
               />
               
               <div
-                className="motion-enter relative w-full max-w-4xl bg-card border border-white/10 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col z-10 max-h-[85vh]"
+                className="ui-modal-panel relative w-full max-w-4xl bg-card border border-white/10 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col z-10 max-h-[85vh]"
               >
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b border-white/10 bg-slate-950 text-white">
