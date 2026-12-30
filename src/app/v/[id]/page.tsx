@@ -43,6 +43,7 @@ export default async function PublicViewPage({ params }: { params: Promise<{ id:
     medications: user.medicalNotes || undefined, // Map medicalNotes to medications for the component
     address: user.address || undefined,
     dob: user.dob || undefined,
+    gender: user.gender || undefined,
     history: readHistory(user.history).map(({ title, date, description, files }) => ({
       title, date, description,
       files: files.map(file => ({

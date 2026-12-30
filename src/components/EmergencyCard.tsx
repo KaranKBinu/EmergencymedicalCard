@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Activity, Calendar, Droplets, Phone, Ruler, Scale, ShieldPlus, User } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { paginateCardInstructions } from "@/lib/card-instructions";
 import "./emergency-card.css";
 
 export type CardTheme = "midnight" | "daylight" | "ocean";
@@ -100,21 +101,23 @@ function FrontContent({ data, publicUrl, priority }: { data: EmergencyData; publ
   );
 }
 
-function BackContent({ data }: { data: EmergencyData }) {
+function BackContent({ data, instructionPage = 0 }: { data: EmergencyData; instructionPage?: number }) {
   const medications = data.currentMedications?.filter(Boolean) ?? [];
+  const instructionPages = paginateCardInstructions(data.medications);
+  const continued = instructionPage > 0;
   return (
-    <div className="medical-card-content">
+    <div className="medical-card-content medical-card-back-content">
       <CardHeader back />
-      <div className="medical-card-back-heading"><ShieldPlus size={17} aria-hidden="true" /><div><span>MEDICAL RECORD</span><strong title={data.fullName}>{data.fullName}</strong></div></div>
-      <div className="medical-card-back-section"><span className="medical-card-section-label">CURRENT MEDICATIONS</span><div className="medical-card-medications">{medications.length ? medications.map(m => <span key={m} title={m}>{m}</span>) : <em>None recorded</em>}</div></div>
-      <div className="medical-card-back-section medical-card-notes"><span className="medical-card-section-label">SPECIAL INSTRUCTIONS</span><p>{data.medications || "No special instructions noted."}</p></div>
-      <div className="medical-card-measures"><div><Ruler size={14} aria-hidden="true" /><span>HEIGHT</span><strong>{formatHeight(data.height)}</strong></div><div><Scale size={14} aria-hidden="true" /><span>WEIGHT</span><strong>{formatWeight(data.weight)}</strong></div></div>
-      <div className="medical-card-footer"><span>SCAN THE QR CODE ON THE FRONT FOR CURRENT DETAILS</span><span>REF {data.publicId?.slice(0, 8).toUpperCase() || "SAMPLE"}</span></div>
+      <div className="medical-card-back-heading"><ShieldPlus size={17} aria-hidden="true" /><div><span>{continued ? "SPECIAL INSTRUCTIONS CONTINUED" : "MEDICAL RECORD"}</span><strong title={data.fullName}>{data.fullName}</strong></div></div>
+      {!continued && <div className="medical-card-back-section"><span className="medical-card-section-label">CURRENT MEDICATIONS</span><div className="medical-card-medications">{medications.length ? <>{medications.slice(0, 3).map(m => <span key={m} title={m}>{m}</span>)}{medications.length > 3 && <span>+{medications.length - 3} more · scan QR</span>}</> : <em>None recorded</em>}</div></div>}
+      <div className="medical-card-back-section medical-card-notes"><span className="medical-card-section-label">SPECIAL INSTRUCTIONS {instructionPages.length > 1 ? `${instructionPage + 1} / ${instructionPages.length}` : ""}</span><p>{instructionPages[instructionPage] || ""}</p></div>
+      {!continued && <div className="medical-card-measures"><div><Ruler size={14} aria-hidden="true" /><span>HEIGHT</span><strong>{formatHeight(data.height)}</strong></div><div><Scale size={14} aria-hidden="true" /><span>WEIGHT</span><strong>{formatWeight(data.weight)}</strong></div></div>}
+      <div className="medical-card-footer"><span>{instructionPages.length > 1 ? "KEEP ALL INSTRUCTION CARDS TOGETHER" : "SCAN THE QR CODE ON THE FRONT FOR CURRENT DETAILS"}</span><span>REF {data.publicId?.slice(0, 8).toUpperCase() || "SAMPLE"}</span></div>
     </div>
   );
 }
 
-export default function EmergencyCard({ data, theme = "midnight", forcedSide, priority = false, disableResponsive = false, innerRef }: { data: EmergencyData; theme?: CardTheme; forcedSide?: "front" | "back"; priority?: boolean; disableResponsive?: boolean; innerRef?: React.RefObject<HTMLDivElement | null> }) {
+export default function EmergencyCard({ data, theme = "daylight", forcedSide, instructionPage = 0, priority = false, disableResponsive = false, innerRef }: { data: EmergencyData; theme?: CardTheme; forcedSide?: "front" | "back"; instructionPage?: number; priority?: boolean; disableResponsive?: boolean; innerRef?: React.Ref<HTMLDivElement> }) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [measuredScale, setScale] = useState(1);
@@ -132,7 +135,7 @@ export default function EmergencyCard({ data, theme = "midnight", forcedSide, pr
   }, [disableResponsive]);
 
   const wrapperStyle: React.CSSProperties = { transform: `scale(${scale})`, marginBottom: -304 * (1 - scale) };
-  const face = (side: "front" | "back") => <div className="medical-card-face" data-card-theme={theme}>{side === "front" ? <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} /> : <BackContent data={data} />}</div>;
+  const face = (side: "front" | "back") => <div className="medical-card-face" data-card-theme={theme}>{side === "front" ? <FrontContent key={data.photoUrl} data={data} publicUrl={publicUrl} priority={priority} /> : <BackContent data={data} instructionPage={instructionPage} />}</div>;
 
   if (forcedSide) return <div ref={containerRef} className="medical-card-container"><div ref={innerRef} className="medical-card-wrapper" style={wrapperStyle}>{face(forcedSide)}</div></div>;
 

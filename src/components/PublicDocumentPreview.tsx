@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, FileText, Image as ImageIcon, X } from "lucide-react";
 
-export default function PublicDocumentPreview({ name, url }: { name: string; url: string }) {
+export default function PublicDocumentPreview({ name, url, tone = "dark" }: { name: string; url: string; tone?: "dark" | "light" }) {
   const [open, setOpen] = useState(false);
   const isImage = /\.(jpg|jpeg|png|webp|gif)(?:\?|$)/i.test(url);
 
@@ -21,12 +21,12 @@ export default function PublicDocumentPreview({ name, url }: { name: string; url
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-background px-3 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:border-accent/60 hover:bg-secondary"
+        className={`flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors ${tone === "light" ? "border-[#cbdde6] bg-white text-[#18354b] hover:border-[#5da4ba] hover:bg-[#f1f8fa]" : "border-border bg-background text-foreground hover:border-accent/60 hover:bg-secondary"}`}
         aria-label={`Preview ${name}`}
       >
-        {isImage ? <ImageIcon className="h-4 w-4 shrink-0 text-accent" /> : <FileText className="h-4 w-4 shrink-0 text-accent" />}
+        {isImage ? <ImageIcon className={`h-4 w-4 shrink-0 ${tone === "light" ? "text-[#1a7795]" : "text-accent"}`} /> : <FileText className={`h-4 w-4 shrink-0 ${tone === "light" ? "text-[#1a7795]" : "text-accent"}`} />}
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        <span className="text-xs text-accent">Preview</span>
+        <span className={`text-xs ${tone === "light" ? "text-[#126b87]" : "text-accent"}`}>Preview</span>
       </button>
       {open && (
         <div

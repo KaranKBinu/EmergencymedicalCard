@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import { flushSync } from "react-dom";
+import { paginateCardInstructions } from "@/lib/card-instructions";
 
 const EditRecordModal = dynamic(
   () => import("@/components/EditRecordModal"),
@@ -22,9 +23,9 @@ const cardThemes: { id: CardTheme; label: string; icon: typeof Moon }[] = [
 const cardThemeStorageKey = "pulseid-card-theme";
 const getCardTheme = (): CardTheme => {
   const saved = window.localStorage.getItem(cardThemeStorageKey);
-  return saved === "daylight" || saved === "ocean" ? saved : "midnight";
+  return saved === "midnight" || saved === "ocean" ? saved : "daylight";
 };
-const getServerCardTheme = (): CardTheme => "midnight";
+const getServerCardTheme = (): CardTheme => "daylight";
 const subscribeCardTheme = (notify: () => void) => {
   window.addEventListener("storage", notify);
   window.addEventListener("pulseid-card-theme-change", notify);
@@ -43,7 +44,8 @@ export default function DashboardClient({ initialData }: { initialData: import("
   const [isExporting, setIsExporting] = useState(false);
   const cardTheme = useSyncExternalStore(subscribeCardTheme, getCardTheme, getServerCardTheme);
   const frontRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLDivElement>(null);
+  const backRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const instructionPages = paginateCardInstructions(initialData.medications);
   const missingFields = [
     ["Name", initialData.fullName],
     ["Blood group", initialData.bloodGroup],
@@ -70,14 +72,15 @@ export default function DashboardClient({ initialData }: { initialData: import("
     return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
-  const withExportCards = async (capture: (front: HTMLDivElement, back: HTMLDivElement) => Promise<void>) => {
+  const withExportCards = async (capture: (front: HTMLDivElement, backs: HTMLDivElement[]) => Promise<void>) => {
     if (exporting.current) return;
     exporting.current = true;
     try {
       flushSync(() => setIsExporting(true));
       // Let export faces and photos render before capture.
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      if (!frontRef.current || !backRef.current) throw new Error("Card preview unavailable");
+      const backs = backRefs.current.slice(0, instructionPages.length);
+      if (!frontRef.current || backs.length !== instructionPages.length || backs.some(back => !back)) throw new Error("Card preview unavailable");
       let imageTimeout: ReturnType<typeof setTimeout> | undefined;
       try {
         await Promise.race([
@@ -88,7 +91,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
         clearTimeout(imageTimeout);
       }
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-      await capture(frontRef.current, backRef.current);
+      await capture(frontRef.current, backs as HTMLDivElement[]);
     } finally {
       exporting.current = false;
       setIsExporting(false);
@@ -99,11 +102,11 @@ export default function DashboardClient({ initialData }: { initialData: import("
     if (exporting.current) return;
     const toastId = toast.loading("Generating high-resolution PNGs...");
     try {
-      await withExportCards(async (front, back) => {
+      await withExportCards(async (front, backs) => {
       
         const { toPng } = await import("html-to-image");
         const frontDataUrl = await toPng(front, { pixelRatio: 3 });
-        const backDataUrl = await toPng(back, { pixelRatio: 3 });
+        const backDataUrls = await Promise.all(backs.map(back => toPng(back, { pixelRatio: 3 })));
       
         const download = (url: string, side: string) => {
           const link = document.createElement('a');
@@ -113,7 +116,10 @@ export default function DashboardClient({ initialData }: { initialData: import("
         };
       
         download(frontDataUrl, 'Front');
-        setTimeout(() => download(backDataUrl, 'Back'), 500);
+        for (const [index, url] of backDataUrls.entries()) {
+          await new Promise(resolve => setTimeout(resolve, 300));
+          download(url, `Back-${index + 1}`);
+        }
       
         toast.success("PNGs downloaded!", { id: toastId });
         setIsDownloadOpen(false);
@@ -127,14 +133,14 @@ export default function DashboardClient({ initialData }: { initialData: import("
     if (exporting.current) return;
     const toastId = toast.loading("Preparing your PDF document...");
     try {
-      await withExportCards(async (front, back) => {
+      await withExportCards(async (front, backs) => {
       
         const { toPng } = await import("html-to-image");
         const { jsPDF } = await import("jspdf");
       
-        // Capture both sides
+        // Capture every wallet-size side, including instruction continuations.
         const frontImg = await toPng(front, { pixelRatio: 2 });
-        const backImg = await toPng(back, { pixelRatio: 2 });
+        const backImgs = await Promise.all(backs.map(back => toPng(back, { pixelRatio: 2 })));
       
         const pdf = new jsPDF({
           orientation: 'portrait',
@@ -147,63 +153,49 @@ export default function DashboardClient({ initialData }: { initialData: import("
         const cardHeight = 54.1; // Standard credit card height (54.1mm)
         const margin = (pageWidth - (cardWidth * 2)) / 2; // Centers the side-by-side cards (19.4mm)
       
-        // Add Title (Centered)
+        // Print cards at actual credit-card size on A4.
         pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(24);
+        pdf.setFontSize(15);
         pdf.setTextColor(30, 30, 30);
-        const title = "Emergency Medical Identity";
+        const title = "Emergency Medical Card";
         const titleWidth = pdf.getTextWidth(title);
-        pdf.text(title, (pageWidth - titleWidth) / 2, 35);
+        pdf.text(title, (pageWidth - titleWidth) / 2, 19);
       
         // Add Subtitle
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(10);
-        pdf.setTextColor(100, 100, 100);
-        const subtitle = `Digital Public emergency profile for ${initialData.fullName}`;
-        const subtitleWidth = pdf.getTextWidth(subtitle);
-        pdf.text(subtitle, (pageWidth - subtitleWidth) / 2, 42);
-
-        // Add a subtle line
-        pdf.setDrawColor(230, 230, 230);
-        pdf.line(margin, 48, pageWidth - margin, 48);
-      
-        // Add Front Card
-        pdf.addImage(frontImg, 'PNG', margin, 60, cardWidth, cardHeight);
-      
-        // Add Back Card
-        pdf.addImage(backImg, 'PNG', margin + cardWidth, 60, cardWidth, cardHeight);
-
-        // Add a subtle vertical folding guide line between the cards
-        pdf.setDrawColor(200, 200, 200);
-        pdf.setLineWidth(0.2);
-        pdf.line(margin + cardWidth, 60, margin + cardWidth, 60 + cardHeight);
-      
-        // Add Instructions Box
-        const footerY = 60 + cardHeight + 15;
-        pdf.setFillColor(245, 245, 245);
-        pdf.roundedRect(margin, footerY, cardWidth * 2, 28, 3, 3, 'F');
-      
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(9);
-        pdf.setTextColor(50, 50, 50);
-        pdf.text("PRINTING & FOLDING INSTRUCTIONS", margin + 5, footerY + 8);
-      
-        pdf.setFont("helvetica", "normal");
         pdf.setFontSize(8);
         pdf.setTextColor(100, 100, 100);
-        const instructions = [
-          "1. Print this document at 100% scale (actual size) on high-quality A4 paper or cardstock.",
-          "2. Carefully cut out the combined rectangle outline (do not cut the middle vertical line).",
-          "3. Fold down the vertical center line to align the front and back sides.",
-          "4. Glue the inner sides. Once folded, it will fit perfectly in a standard credit card wallet slot."
-        ];
-        instructions.forEach((line, i) => {
-          pdf.text(line, margin + 5, footerY + 14 + (i * 3.5));
-        });
+        const subtitle = `Print at 100% scale • ${initialData.fullName}`;
+        const subtitleWidth = pdf.getTextWidth(subtitle);
+        pdf.text(subtitle, (pageWidth - subtitleWidth) / 2, 26);
       
-        // Add Metadata
+        pdf.addImage(frontImg, 'PNG', margin, 37, cardWidth, cardHeight);
+        pdf.addImage(backImgs[0], 'PNG', margin + cardWidth, 37, cardWidth, cardHeight);
+      
+        pdf.setDrawColor(200, 200, 200);
+        pdf.setLineWidth(0.2);
+        pdf.line(margin + cardWidth, 37, margin + cardWidth, 37 + cardHeight);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(8);
+        pdf.setTextColor(50, 50, 50);
+        pdf.text("PRINTING & FOLDING", margin, 107);
+        pdf.setFont("helvetica", "normal");
         pdf.setFontSize(7);
-        pdf.text(`Issued: ${new Date().toLocaleDateString()}  |  ID: ${initialData.publicId.slice(0, 8)}`, margin, 280);
+        pdf.setTextColor(100, 100, 100);
+        pdf.text("Cut around the paired cards, fold at the center line, and keep any numbered instruction cards together.", margin, 114);
+        pdf.text("The QR code opens the current public emergency profile and documents.", margin, 119);
+
+        backImgs.slice(1).forEach((image, index) => {
+          if (index > 0 && index % 4 === 0) pdf.addPage();
+          const slot = index % 4;
+          const firstPage = index < 4;
+          const x = margin + (slot % 2) * cardWidth;
+          const y = (firstPage ? 133 : 25) + Math.floor(slot / 2) * 63;
+          pdf.addImage(image, 'PNG', x, y, cardWidth, cardHeight);
+        });
+
+        pdf.setFontSize(7);
+        pdf.text(`Printed: ${new Date().toLocaleDateString()}  |  ID: ${initialData.publicId.slice(0, 8)}`, margin, 286);
       
         pdf.save(`Medical-ID-${initialData.fullName.replace(/\s+/g, '-')}.pdf`);
         toast.success("PDF document ready!", { id: toastId });
@@ -295,6 +287,7 @@ export default function DashboardClient({ initialData }: { initialData: import("
                   ))}
                 </div>
               </div>
+              {instructionPages.length > 1 && <p className="mt-3 max-w-md text-center text-xs leading-relaxed text-muted-foreground">Your full special instructions are included on {instructionPages.length} numbered wallet-size backs in the download.</p>}
 
               <div className="flex flex-col gap-4 w-full max-w-md mt-4 sm:mt-8">
                 <div className="relative w-full" ref={dropdownRef}>
@@ -385,9 +378,9 @@ export default function DashboardClient({ initialData }: { initialData: import("
                 <div style={{ width: '480px' }}>
                   <EmergencyCard data={initialData} theme={cardTheme} forcedSide="front" priority={true} disableResponsive={true} innerRef={frontRef} />
                 </div>
-                <div style={{ width: '480px' }} className="mt-4">
-                  <EmergencyCard data={initialData} theme={cardTheme} forcedSide="back" priority={true} disableResponsive={true} innerRef={backRef} />
-                </div>
+                {instructionPages.map((_, index) => <div key={index} style={{ width: '480px' }} className="mt-4">
+                  <EmergencyCard data={initialData} theme={cardTheme} forcedSide="back" instructionPage={index} priority={true} disableResponsive={true} innerRef={node => { backRefs.current[index] = node; }} />
+                </div>)}
               </div>}
             </div>
           </div>
