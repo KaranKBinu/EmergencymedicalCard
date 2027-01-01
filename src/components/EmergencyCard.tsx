@@ -45,9 +45,8 @@ const formatWeight = (value?: string) => {
 function CardHeader({ back = false }: { back?: boolean }) {
   return (
     <div className="medical-card-header">
-      <div className="medical-card-brand"><Activity size={15} strokeWidth={2.5} aria-hidden="true" /><span>PULSE<span className="medical-card-brand-id">ID</span></span></div>
-      <span className="medical-card-header-label">{back ? "MEDICAL DETAILS" : "EMERGENCY MEDICAL CARD"}</span>
-      <span className="medical-card-response">FIRST RESPONSE</span>
+      <div className="medical-card-brand"><Activity size={16} strokeWidth={2.5} aria-hidden="true" /><span>EMERGENCY MEDICAL ID</span></div>
+      <span className="medical-card-header-label">PULSEID · {back ? "DETAILS" : "FRONT"}</span>
     </div>
   );
 }
@@ -81,22 +80,17 @@ function FrontContent({ data, publicUrl, priority }: { data: EmergencyData; publ
         </div>
       </div>
 
-      <div className="medical-card-alerts">
-        <div className="medical-card-alert medical-card-alert-critical">
-          <span className="medical-card-section-label">ALLERGIES</span>
-          <strong title={allergies.join(", ")}>{allergies.length ? allergies.slice(0, 2).map(a => a.replace(/^💊\s*/, "")).join(" · ") : "None recorded"}{allergies.length > 2 ? ` +${allergies.length - 2}` : ""}</strong>
-        </div>
-        <div className="medical-card-alert">
-          <span className="medical-card-section-label">CONDITIONS</span>
-          <strong title={conditions.join(", ")}>{conditions.length ? conditions.slice(0, 2).join(" · ") : "None recorded"}{conditions.length > 2 ? ` +${conditions.length - 2}` : ""}</strong>
-        </div>
+      <div className="medical-card-alert medical-card-alert-critical">
+        <span className="medical-card-section-label">ALLERGIES</span>
+        <strong title={allergies.join(", ")}>{allergies.length ? allergies.slice(0, 3).map(a => a.replace(/^💊\s*/, "")).join(" · ") : "None recorded"}{allergies.length > 3 ? ` +${allergies.length - 3} more` : ""}</strong>
       </div>
 
       <div className="medical-card-actions">
         <div className="medical-card-blood"><Droplets size={18} aria-hidden="true" /><div><span>BLOOD TYPE</span><strong>{data.bloodGroup || "—"}</strong></div></div>
         <div className="medical-card-phone"><Phone size={19} aria-hidden="true" /><div><span>EMERGENCY PHONE</span><strong title={data.emergencyPhone}>{data.emergencyPhone || "Not recorded"}</strong></div></div>
       </div>
-      <div className="medical-card-footer"><span>MEDICAL INFORMATION • KEEP ACCESSIBLE</span><span>REF {data.publicId?.slice(0, 8).toUpperCase() || "SAMPLE"}</span></div>
+      <div className="medical-card-condition-line"><span>CONDITIONS</span><strong title={conditions.join(", ")}>{conditions.length ? conditions.slice(0, 3).join(" · ") : "None recorded"}{conditions.length > 3 ? ` +${conditions.length - 3} more` : ""}</strong></div>
+      <div className="medical-card-footer"><span>SCAN QR FOR CURRENT RECORD</span><span>REF {data.publicId?.slice(0, 8).toUpperCase() || "SAMPLE"}</span></div>
     </div>
   );
 }

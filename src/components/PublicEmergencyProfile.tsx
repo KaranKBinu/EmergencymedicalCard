@@ -31,7 +31,7 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
       </header>
 
       <main className="public-main">
-        <div className="public-intro"><span className="public-eyebrow">FIRST RESPONDER VIEW</span><p>Medical details and contact information for urgent care.</p></div>
+        <div className="public-intro"><span className="public-eyebrow">EMERGENCY PROFILE</span><p>Current details for urgent care and first responders.</p></div>
         <section className="public-hero" aria-labelledby="public-name">
           <div className="public-person">
             <div className="public-avatar">{data.photoUrl ? <Image width={96} height={96} unoptimized src={data.photoUrl} alt={data.fullName} className="h-full w-full object-cover" priority /> : <User size={38} aria-hidden="true" />}</div>
@@ -45,11 +45,13 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
           {data.emergencyPhone && <a href={`tel:${data.emergencyPhone}`} className="public-call"><Phone size={19} aria-hidden="true" /> Call contact</a>}
         </section>
 
-        <div className="public-details-grid">
-          <section className="public-panel public-panel-critical" aria-labelledby="allergy-heading">
+        <section className="public-panel public-panel-critical" aria-labelledby="allergy-heading">
             <h2 id="allergy-heading"><AlertTriangle size={20} aria-hidden="true" /> Allergies</h2>
             {data.allergies.length ? <ul className="public-tag-list">{data.allergies.map(a => <li key={a}>{a.replace(/^💊\s*/, "")}</li>)}</ul> : <p className="public-empty">No known allergies recorded.</p>}
-          </section>
+        </section>
+
+        <div className="public-section-heading"><span>MEDICAL RECORD</span><p>Details supplied by the card holder</p></div>
+        <div className="public-record-grid">
           <section className="public-panel" aria-labelledby="conditions-heading">
             <h2 id="conditions-heading"><FileHeart size={20} aria-hidden="true" /> Medical conditions</h2>
             {data.medicalConditions.length ? <ul className="public-tag-list">{data.medicalConditions.map(c => <li key={c}>{c}</li>)}</ul> : <p className="public-empty">No conditions recorded.</p>}
@@ -58,11 +60,11 @@ export default function PublicEmergencyProfile({ data, isLoggedIn = true }: { da
             <h2 id="medications-heading"><Pill size={20} aria-hidden="true" /> Current medications</h2>
             {data.currentMedications?.length ? <ul className="public-tag-list">{data.currentMedications.map(m => <li key={m}>{m}</li>)}</ul> : <p className="public-empty">No medications recorded.</p>}
           </section>
-          <section className="public-panel public-instructions" aria-labelledby="instructions-heading">
-            <h2 id="instructions-heading"><ClipboardList size={20} aria-hidden="true" /> Special instructions</h2>
-            <p>{data.medications || "No special instructions noted."}</p>
-          </section>
         </div>
+        <section className="public-panel public-instructions" aria-labelledby="instructions-heading">
+          <h2 id="instructions-heading"><ClipboardList size={20} aria-hidden="true" /> Special instructions</h2>
+          <p>{data.medications || "No special instructions noted."}</p>
+        </section>
 
         {data.address && <section className="public-address" aria-label="Address"><MapPin size={18} aria-hidden="true" /><div><span className="public-field-label">ADDRESS</span><p>{data.address}</p></div></section>}
 

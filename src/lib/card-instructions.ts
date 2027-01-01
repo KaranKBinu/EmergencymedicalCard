@@ -1,4 +1,4 @@
-const COLUMNS_PER_LINE = 32;
+const COLUMNS_PER_LINE = 30;
 const LINES_PER_CARD = 6;
 
 /** Keep every character while reserving generous space for printed card text. */
